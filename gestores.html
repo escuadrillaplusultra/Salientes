@@ -206,7 +206,8 @@ function pintarCola(estado,iq,isec,ic,inum,txtVacio){
   var top=el('div','d-flex justify-content-between align-items-start gap-2');top.appendChild(el('div','nombre',r.nombre));top.appendChild(pill(r.estado));b.appendChild(top);
   b.appendChild(el('div','small text-body-secondary',diaSemana(r.iso)+r.dia+' · '+r.seccion+' · Saliente '+r.saliente+(r.iso&&r.iso<D.hoy?' · día ya pasado':'')));
   var n=quedan(r.saliente);
-  if(n!==null&&n!==''){var p=el('div','small');p.appendChild(document.createTextNode(Number(String(n).replace(',','.'))===1?'Le queda ':'Le quedan '));p.appendChild(el('b','',n+(Number(String(n).replace(',','.'))===1?' día':' días')));p.appendChild(document.createTextNode(' de ese saliente.'));b.appendChild(p)}
+  // "Restantes" ya descuenta esta solicitud: se muestra sumándola, para que no parezca que no le quedan días.
+  if(n!==null&&n!==''){var k=Number(String(n).replace(',','.'))+1;var p=el('div','small');p.appendChild(document.createTextNode(k===1?'Le queda ':'Le quedan '));p.appendChild(el('b','',k+(k===1?' día':' días')));p.appendChild(document.createTextNode(' de ese saliente (incluida esta solicitud).'));b.appendChild(p)}
   if(r.obs)b.appendChild(el('div','alert alert-warning py-1 px-2 mb-0 small',r.obs));
   var a=el('div','acciones');
   if(estado==='Pendiente')a.appendChild(boton('Autorizar','btn-warning',r,'Autorizado'));
@@ -271,11 +272,13 @@ function pintarSalientes(){
  c.innerHTML='';c.appendChild(t.caja);
 }
 function colorBoton(est){return 'btn '+(est==='Rechazado'||est==='Anulado'?'btn-danger':est==='Aprobado'?'btn-success':'btn-primary')}
+// Pasos permitidos (el servidor también lo comprueba): Pendiente > Autorizado > Aprobado; Rechazar en cualquier paso; una rechazada se reabre en Pendiente.
+function pasos(est){return [est].concat({Pendiente:['Autorizado','Rechazado'],Autorizado:['Aprobado','Rechazado'],Aprobado:['Rechazado'],Rechazado:['Pendiente']}[est]||[])}
 function abrir(r,est){
  ACC={tipo:'sol',r:r};
  $('dt').textContent=est?({Autorizado:'Autorizar',Aprobado:'Aprobar',Rechazado:'Rechazar'}[est]||est)+' solicitud':'Cambiar solicitud';
  $('dd').textContent=r.nombre+' · '+r.dia+' · '+r.seccion+' · Saliente '+r.saliente+' · ahora: '+r.estado;
- var s=$('dse');s.innerHTML='';D.estados.forEach(function(x){var o=el('option','',x);o.value=x;s.appendChild(o)});s.value=est||r.estado;
+ var s=$('dse');s.innerHTML='';pasos(r.estado).forEach(function(x){var o=el('option','',x);o.value=x;s.appendChild(o)});s.value=est||r.estado;
  s.onchange=function(){$('dsi').className=colorBoton(s.value)};
  $('dsl').hidden=!!est;$('dol').hidden=false;$('dob').value=r.obs||'';
  $('dsi').className=colorBoton(est||r.estado);
