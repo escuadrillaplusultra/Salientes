@@ -184,8 +184,12 @@ function cargar(){
  if(!K){$('act').textContent='Sin acceso';vacio($('c0'),'Este enlace de gestor no es válido. Pide al responsable uno nuevo.');return}
  llamarApi({accion:'datos',clave:K},function(d){D=d;pintarTodo()},function(e){$('act').textContent='Sin acceso';vacio($('c0'),e.message||String(e))});
 }
+// Qué puede hacer este gestor (columna "Puede" de la pestaña Gestores). Todos pueden rechazar. El servidor también lo comprueba.
+function puedeAutorizar(){return !D.puede||D.puede.autorizar}
+function puedeAprobar(r){return(!D.puede||D.puede.aprobar)&&!(r&&r.autorizoYo)}
+function textoPuede(){if(!D.puede)return '';return D.puede.autorizar&&D.puede.aprobar?' (autorizas y apruebas)':D.puede.aprobar?' (apruebas)':' (autorizas)'}
 function pintarTodo(){
- $('act').textContent=D.yo+' · actualizado a las '+D.actualizado;
+ $('act').textContent=D.yo+textoPuede()+' · actualizado a las '+D.actualizado;
  if(!SEC){SEC=true;['fs','fs0','fs4'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
  pintarRevisar();pintarAprobar();pintar();pintarSaldo();pintarSalientes();
 }
@@ -210,9 +214,11 @@ function pintarCola(estado,iq,isec,ic,inum,txtVacio){
   if(n!==null&&n!==''){var k=Number(String(n).replace(',','.'))+1;var p=el('div','small');p.appendChild(document.createTextNode(k===1?'Le queda ':'Le quedan '));p.appendChild(el('b','',k+(k===1?' día':' días')));p.appendChild(document.createTextNode(' de ese saliente (incluida esta solicitud).'));b.appendChild(p)}
   if(r.obs)b.appendChild(el('div','alert alert-warning py-1 px-2 mb-0 small',r.obs));
   var a=el('div','acciones');
-  if(estado==='Pendiente')a.appendChild(boton('Autorizar','btn-warning',r,'Autorizado'));
-  else a.appendChild(boton('Aprobar','btn-success',r,'Aprobado'));
+  if(estado==='Pendiente'){if(puedeAutorizar())a.appendChild(boton('Autorizar','btn-warning',r,'Autorizado'))}
+  else if(puedeAprobar(r))a.appendChild(boton('Aprobar','btn-success',r,'Aprobado'));
   a.appendChild(boton('Rechazar','btn-outline-danger',r,'Rechazado'));
+  if(estado==='Pendiente'&&!puedeAutorizar())b.appendChild(el('div','small text-body-secondary','La autoriza otro gestor; tú puedes rechazarla.'));
+  else if(estado==='Autorizado'&&!puedeAprobar(r))b.appendChild(el('div','small text-body-secondary',r.autorizoYo?'La autorizaste tú: la aprueba otra persona. Puedes rechazarla.':'La aprueba otro gestor; tú puedes rechazarla.'));
   b.appendChild(a);card.appendChild(b);l.appendChild(card)});
  c.appendChild(l);
 }
@@ -272,13 +278,13 @@ function pintarSalientes(){
  c.innerHTML='';c.appendChild(t.caja);
 }
 function colorBoton(est){return 'btn '+(est==='Rechazado'||est==='Anulado'?'btn-danger':est==='Aprobado'?'btn-success':'btn-primary')}
-// Pasos permitidos (el servidor también lo comprueba): Pendiente > Autorizado > Aprobado; Rechazar en cualquier paso; una rechazada se reabre en Pendiente.
-function pasos(est){return [est].concat({Pendiente:['Autorizado','Rechazado'],Autorizado:['Aprobado','Rechazado'],Aprobado:['Rechazado'],Rechazado:['Pendiente']}[est]||[])}
+// Pasos permitidos, según el estado y lo que puede hacer el gestor (el servidor también lo comprueba): Pendiente > Autorizado > Aprobado; Rechazar en cualquier paso; una rechazada se reabre en Pendiente.
+function pasos(r){var est=r.estado;return [est].concat(({Pendiente:['Autorizado','Rechazado'],Autorizado:['Aprobado','Rechazado'],Aprobado:['Rechazado'],Rechazado:['Pendiente']}[est]||[]).filter(function(x){return x==='Autorizado'?puedeAutorizar():x==='Aprobado'?puedeAprobar(r):true}))}
 function abrir(r,est){
  ACC={tipo:'sol',r:r};
  $('dt').textContent=est?({Autorizado:'Autorizar',Aprobado:'Aprobar',Rechazado:'Rechazar'}[est]||est)+' solicitud':'Cambiar solicitud';
  $('dd').textContent=r.nombre+' · '+r.dia+' · '+r.seccion+' · Saliente '+r.saliente+' · ahora: '+r.estado;
- var s=$('dse');s.innerHTML='';pasos(r.estado).forEach(function(x){var o=el('option','',x);o.value=x;s.appendChild(o)});s.value=est||r.estado;
+ var s=$('dse');s.innerHTML='';pasos(r).forEach(function(x){var o=el('option','',x);o.value=x;s.appendChild(o)});s.value=est||r.estado;
  s.onchange=function(){$('dsi').className=colorBoton(s.value)};
  $('dsl').hidden=!!est;$('dol').hidden=false;$('dob').value=r.obs||'';
  $('dsi').className=colorBoton(est||r.estado);
