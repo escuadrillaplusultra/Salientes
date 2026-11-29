@@ -94,7 +94,8 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
   </div>
   <div class="contenedor pb-2">
    <ul class="nav nav-pills" id="pestanas">
-    <li class="nav-item"><button class="nav-link active" data-v="v0">Por revisar <span class="badge rounded-pill ms-1" id="npr">0</span></button></li>
+    <li class="nav-item"><button class="nav-link active" data-v="v0">Por autorizar <span class="badge rounded-pill ms-1" id="npr">0</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-v="v4">Por aprobar <span class="badge rounded-pill ms-1" id="npa">0</span></button></li>
     <li class="nav-item"><button class="nav-link" data-v="v1">Solicitudes</button></li>
     <li class="nav-item"><button class="nav-link" data-v="v2">Saldo</button></li>
     <li class="nav-item"><button class="nav-link" data-v="v3">Salientes</button></li>
@@ -109,6 +110,14 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
     <div class="col-12 col-sm-5"><select class="form-select" id="fs0" aria-label="Sección"><option value="">Todas las secciones</option></select></div>
    </div>
    <div id="c0"></div>
+  </section>
+
+  <section id="v4" class="vista" hidden>
+   <div class="row g-2 mb-3">
+    <div class="col-12 col-sm-7"><input class="form-control" id="q4" placeholder="Buscar por nombre" aria-label="Buscar por nombre"></div>
+    <div class="col-12 col-sm-5"><select class="form-select" id="fs4" aria-label="Sección"><option value="">Todas las secciones</option></select></div>
+   </div>
+   <div id="c4"></div>
   </section>
 
   <section id="v1" class="vista" hidden>
@@ -177,17 +186,20 @@ function cargar(){
 }
 function pintarTodo(){
  $('act').textContent=D.yo+' · actualizado a las '+D.actualizado;
- if(!SEC){SEC=true;['fs','fs0'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
- pintarRevisar();pintar();pintarSaldo();pintarSalientes();
+ if(!SEC){SEC=true;['fs','fs0','fs4'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
+ pintarRevisar();pintarAprobar();pintar();pintarSaldo();pintarSalientes();
 }
 function boton(txt,cl,r,est){var b=el('button','btn '+cl,txt);b.onclick=function(){abrir(r,est)};return b}
-function pintarRevisar(){
- var q=sinTildes($('q0').value),sec=$('fs0').value;
- var todos=D.solicitudes.filter(function(r){return r.estado==='Pendiente'||r.estado==='Autorizado'});
- $('npr').textContent=todos.length;
+// Por autorizar: solicitudes pendientes (primer paso). Por aprobar: ya autorizadas (segundo paso).
+function pintarRevisar(){pintarCola('Pendiente','q0','fs0','c0','npr','No hay solicitudes pendientes de autorizar.')}
+function pintarAprobar(){pintarCola('Autorizado','q4','fs4','c4','npa','No hay solicitudes autorizadas pendientes de aprobar.')}
+function pintarCola(estado,iq,isec,ic,inum,txtVacio){
+ var q=sinTildes($(iq).value),sec=$(isec).value;
+ var todos=D.solicitudes.filter(function(r){return r.estado===estado});
+ $(inum).textContent=todos.length;
  var f=todos.filter(function(r){return(!q||sinTildes(r.nombre).indexOf(q)>=0)&&(!sec||r.seccion===sec)}).sort(porFecha);
- var c=$('c0');
- if(!f.length){vacio(c,todos.length?'Nada con esos filtros.':'No hay solicitudes pendientes de revisar.');return}
+ var c=$(ic);
+ if(!f.length){vacio(c,todos.length?'Nada con esos filtros.':txtVacio);return}
  c.innerHTML='';var l=el('div','lista-sol');
  f.forEach(function(r){
   var card=el('div','card tarjeta-sol shadow-sm'+(r.obs?' border-danger-subtle':'')),b=el('div','card-body');
@@ -197,9 +209,9 @@ function pintarRevisar(){
   if(n!==null&&n!==''){var p=el('div','small');p.appendChild(document.createTextNode(Number(String(n).replace(',','.'))===1?'Le queda ':'Le quedan '));p.appendChild(el('b','',n+(Number(String(n).replace(',','.'))===1?' día':' días')));p.appendChild(document.createTextNode(' de ese saliente.'));b.appendChild(p)}
   if(r.obs)b.appendChild(el('div','alert alert-warning py-1 px-2 mb-0 small',r.obs));
   var a=el('div','acciones');
-  if(r.estado==='Pendiente')a.appendChild(boton('Autorizar','btn-outline-warning',r,'Autorizado'));
-  if(r.estado!=='Aprobado')a.appendChild(boton('Aprobar','btn-success',r,'Aprobado'));
-  if(r.estado!=='Rechazado')a.appendChild(boton('Rechazar','btn-outline-danger',r,'Rechazado'));
+  if(estado==='Pendiente')a.appendChild(boton('Autorizar','btn-warning',r,'Autorizado'));
+  else a.appendChild(boton('Aprobar','btn-success',r,'Aprobado'));
+  a.appendChild(boton('Rechazar','btn-outline-danger',r,'Rechazado'));
   b.appendChild(a);card.appendChild(b);l.appendChild(card)});
  c.appendChild(l);
 }
@@ -293,6 +305,7 @@ document.querySelectorAll('#pestanas .nav-link').forEach(function(b){b.addEventL
  document.querySelectorAll('#pestanas .nav-link').forEach(function(x){x.classList.toggle('active',x===b)});
  document.querySelectorAll('.vista').forEach(function(v){v.hidden=v.id!==b.dataset.v})})});
 ['q0','fs0'].forEach(function(i){$(i).oninput=function(){if(D)pintarRevisar()}});
+['q4','fs4'].forEach(function(i){$(i).oninput=function(){if(D)pintarAprobar()}});
 ['q','fs','fe','ft'].forEach(function(i){$(i).oninput=function(){if(D)pintar()}});
 $('q2').oninput=function(){if(D)pintarSaldo()};
 ['q3','fe3'].forEach(function(i){$(i).oninput=function(){if(D)pintarSalientes()}});
