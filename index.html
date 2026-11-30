@@ -87,6 +87,7 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
  <div class="contenedor py-4" style="max-width:760px" id="app"><div class="vacio">Cargando…</div></div>
 </div>
 <script>
+var FORM_PEDIR='https://docs.google.com/forms/d/e/1FAIpQLSfPK4ovqGBTgFPzoFZ-pInOa43i378yRn0iCCDzoRRMSFSIwQ/viewform';
 var API='https://script.google.com/macros/s/AKfycbzXUtmpxqxf5O7WYSbONvT5hOr4P3kkPsxMlF1rfZR3FrZX2qahGED5Yh-OjJUTZ3l0Yg/exec';
 function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
 (function(){var root=document.documentElement;function tema(){root.setAttribute('data-bs-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}tema();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)})();
@@ -111,6 +112,10 @@ function pintar(D){
    var c=el('div','card dato shadow-sm'+x[2]),b=el('div','card-body py-3');b.appendChild(el('div','valor',x[1]));b.appendChild(el('div','etq',x[0]));c.appendChild(b);s.appendChild(c)});
   app.appendChild(s);
  }
+ var pedir=el('a','btn btn-primary btn-lg w-100 shadow-sm mb-1','📅 Pedir un saliente');
+ pedir.href=FORM_PEDIR;pedir.target='_blank';pedir.rel='noopener';
+ app.appendChild(pedir);
+ app.appendChild(el('div','small text-body-secondary text-center mb-4','Se abre el formulario. Un día por solicitud, con tu cuenta de Google de siempre.'));
  var orden=function(a,b){return (a.iso||'9999').localeCompare(b.iso||'9999')};
  var prox=D.solicitudes.filter(function(r){return !r.iso||r.iso>=D.hoy}).sort(orden);
  var pas=D.solicitudes.filter(function(r){return r.iso&&r.iso<D.hoy}).sort(function(a,b){return orden(b,a)});
