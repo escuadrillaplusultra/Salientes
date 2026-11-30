@@ -186,7 +186,7 @@ function cargar(){
 }
 // Qué puede hacer este gestor (columna "Puede" de la pestaña Gestores). Todos pueden rechazar. El servidor también lo comprueba.
 function puedeAutorizar(){return !D.puede||D.puede.autorizar}
-function puedeAprobar(r){return(!D.puede||D.puede.aprobar)&&!(r&&r.autorizoYo)}
+function puedeAprobar(){return !D.puede||D.puede.aprobar}
 function textoPuede(){if(!D.puede)return '';return D.puede.autorizar&&D.puede.aprobar?' (autorizas y apruebas)':D.puede.aprobar?' (apruebas)':' (autorizas)'}
 function pintarTodo(){
  $('act').textContent=D.yo+textoPuede()+' · actualizado a las '+D.actualizado;
@@ -218,7 +218,7 @@ function pintarCola(estado,iq,isec,ic,inum,txtVacio){
   else if(puedeAprobar(r))a.appendChild(boton('Aprobar','btn-success',r,'Aprobado'));
   a.appendChild(boton('Rechazar','btn-outline-danger',r,'Rechazado'));
   if(estado==='Pendiente'&&!puedeAutorizar())b.appendChild(el('div','small text-body-secondary','La autoriza otro gestor; tú puedes rechazarla.'));
-  else if(estado==='Autorizado'&&!puedeAprobar(r))b.appendChild(el('div','small text-body-secondary',r.autorizoYo?'La autorizaste tú: la aprueba otra persona. Puedes rechazarla.':'La aprueba otro gestor; tú puedes rechazarla.'));
+  else if(estado==='Autorizado'&&!puedeAprobar(r))b.appendChild(el('div','small text-body-secondary','La aprueba otro gestor; tú puedes rechazarla.'));
   b.appendChild(a);card.appendChild(b);l.appendChild(card)});
  c.appendChild(l);
 }
