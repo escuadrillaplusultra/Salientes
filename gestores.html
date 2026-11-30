@@ -191,7 +191,15 @@ function textoPuede(){if(!D.puede)return '';return D.puede.autorizar&&D.puede.ap
 function pintarTodo(){
  $('act').textContent=D.yo+textoPuede()+' · actualizado a las '+D.actualizado;
  if(!SEC){SEC=true;['fs','fs0','fs4'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
+ ocultarPestanas();
  pintarRevisar();pintarAprobar();pintar();pintarSaldo();pintarSalientes();
+}
+// Quien solo autoriza no ve "Por aprobar", y quien solo aprueba no ve "Por autorizar". Rechazar se puede igualmente desde Solicitudes.
+function ocultarPestanas(){
+ var ver={v0:puedeAutorizar(),v4:puedeAprobar()};
+ document.querySelectorAll('#pestanas .nav-link').forEach(function(b){if(b.dataset.v in ver)b.parentNode.hidden=!ver[b.dataset.v]});
+ var act=document.querySelector('#pestanas .nav-link.active');
+ if(act&&act.parentNode.hidden){var prim=[].filter.call(document.querySelectorAll('#pestanas .nav-link'),function(b){return !b.parentNode.hidden})[0];if(prim)prim.click()}
 }
 function boton(txt,cl,r,est){var b=el('button','btn '+cl,txt);b.onclick=function(){abrir(r,est)};return b}
 // Por autorizar: solicitudes pendientes (primer paso). Por aprobar: ya autorizadas (segundo paso).
