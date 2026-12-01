@@ -194,9 +194,12 @@ function pintarTodo(){
  ocultarPestanas();
  pintarRevisar();pintarAprobar();pintar();pintarSaldo();pintarSalientes();
 }
-// Quien solo autoriza no ve "Por aprobar", y quien solo aprueba no ve "Por autorizar". Rechazar se puede igualmente desde Solicitudes.
+// Quien solo autoriza no ve "Por aprobar". Quien solo aprueba no ve "Por autorizar" ni ninguna solicitud en Pendiente
+// (el servidor ni se las envía), así que tampoco el filtro "Pendiente".
 function ocultarPestanas(){
  var ver={v0:puedeAutorizar(),v4:puedeAprobar()};
+ var fe=$('fe');[].forEach.call(fe.options,function(o){if(o.value==='Pendiente')o.hidden=o.disabled=!puedeAutorizar();if(o.value==='')o.textContent=puedeAutorizar()?'Pendientes, autorizadas y aprobadas':'Autorizadas y aprobadas'});
+ if(fe.value==='Pendiente'&&!puedeAutorizar())fe.value='';
  document.querySelectorAll('#pestanas .nav-link').forEach(function(b){if(b.dataset.v in ver)b.parentNode.hidden=!ver[b.dataset.v]});
  var act=document.querySelector('#pestanas .nav-link.active');
  if(act&&act.parentNode.hidden){var prim=[].filter.call(document.querySelectorAll('#pestanas .nav-link'),function(b){return !b.parentNode.hidden})[0];if(prim)prim.click()}
@@ -287,7 +290,8 @@ function pintarSalientes(){
 }
 function colorBoton(est){return 'btn '+(est==='Rechazado'||est==='Anulado'?'btn-danger':est==='Aprobado'?'btn-success':'btn-primary')}
 // Pasos permitidos, según el estado y lo que puede hacer el gestor (el servidor también lo comprueba): Pendiente > Autorizado > Aprobado; Rechazar en cualquier paso; una rechazada se reabre en Pendiente.
-function pasos(r){var est=r.estado;return [est].concat(({Pendiente:['Autorizado','Rechazado'],Autorizado:['Aprobado','Rechazado'],Aprobado:['Rechazado'],Rechazado:['Pendiente']}[est]||[]).filter(function(x){return x==='Autorizado'?puedeAutorizar():x==='Aprobado'?puedeAprobar(r):true}))}
+// Quien solo aprueba no puede reabrir (la dejaría en Pendiente).
+function pasos(r){var est=r.estado;return [est].concat(({Pendiente:['Autorizado','Rechazado'],Autorizado:['Aprobado','Rechazado'],Aprobado:['Rechazado'],Rechazado:['Pendiente']}[est]||[]).filter(function(x){return x==='Autorizado'||x==='Pendiente'?puedeAutorizar():x==='Aprobado'?puedeAprobar(r):true}))}
 function abrir(r,est){
  ACC={tipo:'sol',r:r};
  $('dt').textContent=est?({Autorizado:'Autorizar',Aprobado:'Aprobar',Rechazado:'Rechazar'}[est]||est)+' solicitud':'Cambiar solicitud';
