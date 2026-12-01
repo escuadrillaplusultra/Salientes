@@ -306,7 +306,7 @@ function abrirSaliente(s){
  var anular=s.estado!=='Anulado';
  ACC={tipo:'sal',s:s,estado:anular?'Anulado':'Activo'};
  $('dt').textContent=(anular?'Anular ':'Reactivar ')+s.codigo;
- $('dd').textContent=s.nombre+' · generado el '+s.fecha+' · '+s.dias+' día(s)'+(anular?(puedeAutorizar()?'. Sus solicitudes pendientes se rechazarán solas y se avisará a la persona.':'. Si tiene solicitudes pendientes de autorizar, no se puede anular desde tu enlace.'):'. Las solicitudes que se rechazaron al anularlo seguirán rechazadas.');
+ $('dd').textContent=s.nombre+' · generado el '+s.fecha+' · '+s.dias+' día(s)'+(anular?'. Sus solicitudes pendientes se rechazarán solas y se avisará a la persona.':'. Las solicitudes que se rechazaron al anularlo seguirán rechazadas.');
  $('dsl').hidden=true;$('dol').hidden=true;$('dsi').className=colorBoton(anular?'Anulado':'');
  $('velo').hidden=false;$('dsi').focus();
 }
