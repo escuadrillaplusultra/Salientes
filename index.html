@@ -119,7 +119,7 @@ function pintarCabo(app,C){
  function fila(r){var f=el('div','list-group-item d-flex justify-content-between align-items-start gap-2 py-3'),i=el('div');
   i.appendChild(el('div','fw-semibold',diaSemana(r.iso)+r.dia));
   i.appendChild(el('div','small',r.nombre));
-  i.appendChild(el('div','small text-body-secondary','Saliente '+r.saliente));
+  i.appendChild(el('div','small text-body-secondary',r.generado?'Saliente generado el '+r.generado+(r.servicio?' · '+r.servicio:''):'Saliente '+r.saliente));
   f.appendChild(i);f.appendChild(el('span','badge rounded-pill est est-'+r.estado,r.estado));return f}
  function filtrar(){
   var q=bus.value.trim().toLowerCase(),ok=function(n){return !q||n.toLowerCase().indexOf(q)>-1};
