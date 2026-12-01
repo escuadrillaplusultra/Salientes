@@ -1,0 +1,194 @@
+{
+ "ok": true,
+ "datos": {
+  "nombre": "BEA",
+  "solicitudes": [
+   {
+    "dia": "14/12/2026",
+    "iso": "2026-12-14",
+    "saliente": "S002",
+    "estado": "Aprobado",
+    "motivo": ""
+   },
+   {
+    "dia": "14/12/2026",
+    "iso": "2026-12-14",
+    "saliente": "S002",
+    "estado": "Rechazado",
+    "motivo": "Al final no"
+   },
+   {
+    "dia": "07/12/2026",
+    "iso": "2026-12-07",
+    "saliente": "S005",
+    "estado": "Rechazado",
+    "motivo": ""
+   },
+   {
+    "dia": "04/12/2026",
+    "iso": "2026-12-04",
+    "saliente": "S005",
+    "estado": "Rechazado",
+    "motivo": "este saliente ya no tiene días disponibles"
+   },
+   {
+    "dia": "03/12/2026",
+    "iso": "2026-12-03",
+    "saliente": "S005",
+    "estado": "Rechazado",
+    "motivo": "Ese día hay demasiada gente libre"
+   },
+   {
+    "dia": "03/12/2026",
+    "iso": "2026-12-03",
+    "saliente": "S004",
+    "estado": "Rechazado",
+    "motivo": "saliente no válido o de otra persona"
+   },
+   {
+    "dia": "03/07/2025",
+    "iso": "2025-07-03",
+    "saliente": "S002",
+    "estado": "Aprobado",
+    "motivo": ""
+   }
+  ],
+  "saldo": {
+   "generados": "3",
+   "aprobados": "2",
+   "pendientes": "0",
+   "disponibles": "1"
+  },
+  "salientes": [
+   {
+    "codigo": "S005",
+    "fecha": "29/11/2026",
+    "motivo": "Guardia",
+    "dias": "1",
+    "quedan": "1"
+   }
+  ],
+  "cabo": {
+   "seccion": "2ª sección",
+   "personas": [
+    {
+     "nombre": "BEA",
+     "generados": "3",
+     "aprobados": "2",
+     "pendientes": "0",
+     "disponibles": "1"
+    },
+    {
+     "nombre": "FRAN",
+     "generados": "8",
+     "aprobados": "0",
+     "pendientes": "2",
+     "disponibles": "6"
+    }
+   ],
+   "solicitudes": [
+    {
+     "nombre": "BEA",
+     "dia": "14/12/2026",
+     "iso": "2026-12-14",
+     "saliente": "",
+     "generado": "10/06/2025",
+     "servicio": "Servicio antiguo",
+     "estado": "Aprobado"
+    },
+    {
+     "nombre": "BEA",
+     "dia": "14/12/2026",
+     "iso": "2026-12-14",
+     "saliente": "",
+     "generado": "10/06/2025",
+     "servicio": "Servicio antiguo",
+     "estado": "Rechazado"
+    },
+    {
+     "nombre": "FRAN",
+     "dia": "08/12/2026",
+     "iso": "2026-12-08",
+     "saliente": "",
+     "generado": "30/11/2026",
+     "servicio": "Guardia",
+     "estado": "Pendiente"
+    },
+    {
+     "nombre": "FRAN",
+     "dia": "10/12/2026",
+     "iso": "2026-12-10",
+     "saliente": "",
+     "generado": "30/11/2026",
+     "servicio": "Guardia",
+     "estado": "Pendiente"
+    },
+    {
+     "nombre": "BEA",
+     "dia": "07/12/2026",
+     "iso": "2026-12-07",
+     "saliente": "",
+     "generado": "29/11/2026",
+     "servicio": "Guardia",
+     "estado": "Rechazado"
+    },
+    {
+     "nombre": "BEA",
+     "dia": "04/12/2026",
+     "iso": "2026-12-04",
+     "saliente": "",
+     "generado": "29/11/2026",
+     "servicio": "Guardia",
+     "estado": "Rechazado"
+    },
+    {
+     "nombre": "BEA",
+     "dia": "03/12/2026",
+     "iso": "2026-12-03",
+     "saliente": "",
+     "generado": "29/11/2026",
+     "servicio": "Guardia",
+     "estado": "Rechazado"
+    },
+    {
+     "nombre": "BEA",
+     "dia": "03/12/2026",
+     "iso": "2026-12-03",
+     "saliente": "",
+     "generado": "28/11/2026",
+     "servicio": "Guardia",
+     "estado": "Rechazado"
+    },
+    {
+     "nombre": "FRAN",
+     "dia": "04/12/2026",
+     "iso": "2026-12-04",
+     "saliente": "",
+     "generado": "30/11/2026",
+     "servicio": "Guardia",
+     "estado": "Rechazado"
+    },
+    {
+     "nombre": "FRAN",
+     "dia": "03/12/2026",
+     "iso": "2026-12-03",
+     "saliente": "",
+     "generado": "30/11/2026",
+     "servicio": "Guardia",
+     "estado": "Rechazado"
+    },
+    {
+     "nombre": "FRAN",
+     "dia": "02/12/2026",
+     "iso": "2026-12-02",
+     "saliente": "",
+     "generado": "30/11/2026",
+     "servicio": "Guardia",
+     "estado": "Rechazado"
+    }
+   ]
+  },
+  "hoy": "2026-12-01",
+  "actualizado": "01/12/2026 21:14"
+ }
+}
