@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <script>
 // Los datos se piden nada más abrir, sin esperar a que cargue el diseño.
-var API='https://script.google.com/macros/s/AKfycbzC3OEz8FAHaATrYN1FeJej5TtVPcPTUaCjDCgok-83f1TaHno25uvnqgTwO-eurDgHqw/exec';
+var API='https://script.google.com/macros/s/AKfycbzjyncu66LTYsWSUendF1XraUZ4619lJyGHaRH3suSt1P5mk7BIcwrnSxKHAGsxXt1v5A/exec';
 function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
 var CLAVE=leerClave('g');
 var PEDIDO=CLAVE?fetch(API,{method:'POST',body:JSON.stringify({accion:'datos',clave:CLAVE})}).then(function(r){return r.json()}):null;
