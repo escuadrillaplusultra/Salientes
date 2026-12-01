@@ -1,0 +1,103 @@
+{
+ "ok": true,
+ "datos": {
+  "nombre": "ANA",
+  "solicitudes": [
+   {
+    "dia": "15/12/2026",
+    "iso": "2026-12-15",
+    "saliente": "S004",
+    "estado": "Aprobado",
+    "motivo": ""
+   },
+   {
+    "dia": "14/12/2026",
+    "iso": "2026-12-14",
+    "saliente": "S004",
+    "estado": "Rechazado",
+    "motivo": "ya tienes una solicitud (aprobado) para ese día"
+   },
+   {
+    "dia": "14/12/2026",
+    "iso": "2026-12-14",
+    "saliente": "S004",
+    "estado": "Aprobado",
+    "motivo": ""
+   },
+   {
+    "dia": "03/12/2026",
+    "iso": "2026-12-03",
+    "saliente": "S004",
+    "estado": "Rechazado",
+    "motivo": "el correo no coincide con el asociado a esta persona"
+   },
+   {
+    "dia": "30/11/2026",
+    "iso": "2026-11-30",
+    "saliente": "S004",
+    "estado": "Rechazado",
+    "motivo": "el día solicitado ya ha pasado"
+   },
+   {
+    "dia": "05/12/2026",
+    "iso": "2026-12-05",
+    "saliente": "S004",
+    "estado": "Rechazado",
+    "motivo": "el día solicitado es sábado o domingo"
+   },
+   {
+    "dia": "02/12/2026",
+    "iso": "2026-12-02",
+    "saliente": "S004",
+    "estado": "Rechazado",
+    "motivo": "ya tienes una solicitud (pendiente) para ese día"
+   },
+   {
+    "dia": "02/12/2026",
+    "iso": "2026-12-02",
+    "saliente": "S004",
+    "estado": "Aprobado",
+    "motivo": ""
+   }
+  ],
+  "saldo": {
+   "generados": "7",
+   "aprobados": "3",
+   "pendientes": "0",
+   "disponibles": "4"
+  },
+  "salientes": [
+   {
+    "codigo": "S016",
+    "fecha": "30/11/2026",
+    "motivo": "Guardia",
+    "dias": "1",
+    "quedan": "1"
+   },
+   {
+    "codigo": "S017",
+    "fecha": "30/11/2026",
+    "motivo": "Guardia",
+    "dias": "1",
+    "quedan": "1"
+   },
+   {
+    "codigo": "S018",
+    "fecha": "30/11/2026",
+    "motivo": "Guardia",
+    "dias": "1",
+    "quedan": "1"
+   },
+   {
+    "codigo": "S019",
+    "fecha": "30/11/2026",
+    "motivo": "Guardia",
+    "dias": "1",
+    "quedan": "1"
+   }
+  ],
+  "cabo": null,
+  "hoy": "2026-12-01",
+  "actualizado": "01/12/2026 21:14"
+ }
+}
