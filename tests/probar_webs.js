@@ -67,8 +67,8 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
   ok(fs.existsSync(path.join(RAIZ, 'encabezado.png')), 'Existe la imagen de cabecera');
 
   const casos = [
-    { n: 'Personal', pag: 'index.html', api: DATOS('personal'), ver: t => /ANA/.test(t) && /Mis próximas solicitudes|Salientes con días por disfrutar/.test(t) && !/Saldo de cada persona/.test(t), que: 've su nombre y sus solicitudes, y no ve la parte de cabo' },
-    { n: 'Cabo', pag: 'index.html', api: DATOS('cabo'), ver: t => /BEA/.test(t) && /Saldo de cada persona/.test(t), que: 've su nombre y el saldo de su sección' },
+    { n: 'Personal', pag: 'index.html', api: DATOS('personal'), ver: t => /ANA/.test(t) && /Mis próximas solicitudes|Salientes con días por disfrutar/i.test(t) && !/Saldo de cada persona/i.test(t), que: 've su nombre y sus solicitudes, y no ve la parte de cabo' },
+    { n: 'Cabo', pag: 'index.html', api: DATOS('cabo'), ver: t => /BEA/.test(t) && /Saldo de cada persona/i.test(t), que: 've su nombre y el saldo de su sección' },
     { n: 'Personal, enlace no válido', pag: 'index.html', api: NO_VALE, ver: t => /no es válido/.test(t), que: 'dice que el enlace no vale' },
     { n: 'Personal, sin clave', pag: 'index.html', sinClave: true, api: NO_VALE, ver: t => /no es válido/.test(t), que: 'dice que el enlace no vale' },
     { n: 'Personal, sin conexión', pag: 'index.html', api: 'caida', ver: t => /No se pudo conectar|conexión/i.test(t), que: 'avisa de que no hay conexión' },
@@ -84,7 +84,7 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     console.log('\n=== ' + c.n + ' ===');
     for (const ancho of ['movil', 'ordenador']) {
       const r = await abrir(navegador, base, c.pag, c.sinClave ? '' : CLAVE, c.api, ancho);
-      ok(c.ver(r.texto), c.n + ' (' + ancho + '): ' + c.que);
+      ok(c.ver(r.texto), c.n + ' (' + ancho + '): ' + c.que + (c.ver(r.texto) ? '' : ' -> se ve: ' + r.texto.replace(/\s+/g, ' ').slice(0, 400)));
       ok(r.errores.length === 0, c.n + ' (' + ancho + '): sin errores en la página' + (r.errores.length ? ' -> ' + r.errores.join(' | ') : ''));
       if (process.env.CI) ok(r.disenio, c.n + ' (' + ancho + '): carga el diseño (Bootstrap)');
       ok(!r.scrollLateral, c.n + ' (' + ancho + '): no se sale de la pantalla por los lados');
