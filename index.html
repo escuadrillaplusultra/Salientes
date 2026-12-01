@@ -3,6 +3,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script>
+// Los datos se piden nada más abrir, sin esperar a que cargue el diseño.
+var API='https://script.google.com/macros/s/AKfycbzXUtmpxqxf5O7WYSbONvT5hOr4P3kkPsxMlF1rfZR3FrZX2qahGED5Yh-OjJUTZ3l0Yg/exec';
+function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
+var CLAVE=leerClave('k');
+var PEDIDO=CLAVE?fetch(API,{method:'POST',body:JSON.stringify({clave:CLAVE})}).then(function(r){return r.json()}):null;
+if(PEDIDO)PEDIDO.catch(function(){});
+</script>
 <title>Mis salientes</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 <style>
@@ -83,16 +93,40 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
 .cabo-sep{border-top:2px solid var(--bs-border-color);margin:2rem 0 1.25rem;padding-top:1.25rem}
 .tabla-saldo td.num,.tabla-saldo th.num{text-align:center;width:1%;white-space:nowrap}
 .tabla-saldo td.disp{font-weight:700}
+
+/* Carga: franja de aviso y bloqueo mientras llegan los datos */
+.franja{position:sticky;top:0;z-index:1040;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem;padding:.75rem 1rem;font-weight:600;color:#fff;background:#0B1087;box-shadow:0 2px 10px rgba(0,0,0,.25);text-align:center}
+.franja.ok{background:#1E6B3A}.franja.mal{background:#b42318}
+.franja .btn{--bs-btn-padding-y:.2rem;--bs-btn-font-weight:600}
+.bloq{opacity:.35;filter:grayscale(.5);pointer-events:none;user-select:none;transition:opacity .2s}
+.carga-inicial{padding:3.5rem 1rem;text-align:center}
+.carga-inicial .spinner-border{width:3rem;height:3rem;color:#0B1087}
+[data-bs-theme="dark"] .carga-inicial .spinner-border{color:#a9b1ff}
 </style></head>
 <body>
 <div class="tel">
  <div class="cabecera"><img src="encabezado.png" alt="Guardia Real · Grupo de Honores · Escuadrilla Plus Ultra"></div>
- <div class="contenedor py-4" style="max-width:760px" id="app"><div class="vacio">Cargando…</div></div>
+ <div class="franja" id="franja" role="status" aria-live="polite" hidden></div>
+ <div class="contenedor py-4" style="max-width:760px" id="app"><div class="carga-inicial" role="status"><div class="spinner-border" aria-hidden="true"></div><div class="fw-semibold mt-3">Cargando tus datos…</div><div class="small text-body-secondary">Puede tardar unos segundos.</div></div></div>
 </div>
 <script>
 var FORM_PEDIR='https://docs.google.com/forms/d/e/1FAIpQLSfPK4ovqGBTgFPzoFZ-pInOa43i378yRn0iCCDzoRRMSFSIwQ/viewform';
-var API='https://script.google.com/macros/s/AKfycbzXUtmpxqxf5O7WYSbONvT5hOr4P3kkPsxMlF1rfZR3FrZX2qahGED5Yh-OjJUTZ3l0Yg/exec';
-function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
+var MEMO='salientes-personal',ZONA='app';
+// Memoria del último dato visto, solo en este navegador. Se guarda con la huella de la clave, nunca la clave.
+function huella(k){try{return crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}).catch(function(){return ''})}catch(e){return Promise.resolve('')}}
+function memoLeer(h){try{var m=JSON.parse(localStorage.getItem(MEMO)||'null');if(h&&m&&m.h===h&&Date.now()-m.t<30*864e5)return m.d}catch(e){}return null}
+function memoGuardar(h,d){try{if(h)localStorage.setItem(MEMO,JSON.stringify({h:h,t:Date.now(),d:d}))}catch(e){}}
+function memoBorrar(){try{localStorage.removeItem(MEMO)}catch(e){}}
+// Franja de arriba: 'carga' (azul, con rueda), 'ok' (verde, se va sola), 'mal' (roja, con Reintentar) o null (se oculta).
+function franja(modo,texto,reintentar){var f=document.getElementById('franja');clearTimeout(franja.t);f.innerHTML='';
+ if(!modo){f.hidden=true;return}
+ f.className='franja '+modo;f.hidden=false;
+ if(modo==='carga'){var s=document.createElement('span');s.className='spinner-border spinner-border-sm';s.setAttribute('aria-hidden','true');f.appendChild(s)}
+ f.appendChild(document.createTextNode((modo==='ok'?'✓ ':'')+texto));
+ if(reintentar){var b=document.createElement('button');b.className='btn btn-light btn-sm';b.textContent='Reintentar';b.onclick=reintentar;f.appendChild(b)}
+ if(modo==='ok')franja.t=setTimeout(function(){f.hidden=true},1800)}
+// Mientras se actualiza, lo de debajo se ve apagado y no se puede tocar.
+function bloquear(si){var z=document.getElementById(ZONA);z.classList.toggle('bloq',si);z.inert=si;z.setAttribute('aria-busy',si?'true':'false')}
 (function(){var root=document.documentElement;function tema(){root.setAttribute('data-bs-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}tema();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)})();
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e}
 function num(v){return Number(String(v).replace(',','.'))}
@@ -170,10 +204,22 @@ function pintar(D){
  D_HOY=D.hoy;if(D.cabo)pintarCabo(app,D.cabo);
  app.appendChild(el('div','alert alert-secondary small mb-0','🔒 Este enlace es personal. No lo reenvíes: quien lo tenga puede ver estos datos'+(D.cabo?', también los de tu sección':'')+'. Si lo pierdes, pide uno nuevo al responsable.'));
 }
-(function(){var k=leerClave('k');
- if(!k){pintar({error:'Este enlace no es válido o ha caducado. Pide al responsable que te envíe uno nuevo.'});return}
- fetch(API,{method:'POST',body:JSON.stringify({clave:k})}).then(function(r){return r.json()}).then(function(r){pintar(r&&r.ok?r.datos:{error:r&&r.error||'Error desconocido'})})
-  .catch(function(){pintar({error:'No se pudo conectar. Revisa la conexión e inténtalo de nuevo.'})});
+(function(){
+ if(!CLAVE){pintar({error:'Este enlace no es válido o ha caducado. Pide al responsable que te envíe uno nuevo.'});return}
+ huella(CLAVE).then(function(h){
+  // Si ya se abrió antes en este navegador, se enseña al momento lo último que se vio y se actualiza detrás.
+  var previo=memoLeer(h);
+  if(previo){pintar(previo);bloquear(true);franja('carga','Actualizando datos… espera un momento')}
+  var fallo=function(){bloquear(false);
+   if(previo)franja('mal','No se ha podido actualizar. Lo que ves es de las '+previo.actualizado+'.',function(){location.reload()});
+   else pintar({error:'No se pudo conectar. Revisa la conexión e inténtalo de nuevo.'})};
+  PEDIDO.then(function(r){
+   if(!r||!r.ok)return fallo();
+   bloquear(false);
+   if(r.datos.error){memoBorrar();franja(null);pintar(r.datos);return}
+   memoGuardar(h,r.datos);pintar(r.datos);franja(previo?'ok':null,'Datos al día');
+  }).catch(fallo);
+ });
 })();
 </script>
 </body></html>

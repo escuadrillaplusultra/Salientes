@@ -3,6 +3,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script>
+// Los datos se piden nada más abrir, sin esperar a que cargue el diseño.
+var API='https://script.google.com/macros/s/AKfycbzC3OEz8FAHaATrYN1FeJej5TtVPcPTUaCjDCgok-83f1TaHno25uvnqgTwO-eurDgHqw/exec';
+function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
+var CLAVE=leerClave('g');
+var PEDIDO=CLAVE?fetch(API,{method:'POST',body:JSON.stringify({accion:'datos',clave:CLAVE})}).then(function(r){return r.json()}):null;
+if(PEDIDO)PEDIDO.catch(function(){});
+</script>
 <title>Salientes · Gestores</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 <style>
@@ -80,10 +90,20 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
 .tel{container-type:inline-size;min-height:100vh}
 .vacio{padding:2rem 1rem;text-align:center;color:var(--bs-secondary-color)}
 .obs{font-size:.8rem;color:var(--bs-secondary-color)}
+
+/* Carga: franja de aviso y bloqueo mientras llegan los datos */
+.franja{position:sticky;top:0;z-index:1040;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem;padding:.75rem 1rem;font-weight:600;color:#fff;background:#0B1087;box-shadow:0 2px 10px rgba(0,0,0,.25);text-align:center}
+.franja.ok{background:#1E6B3A}.franja.mal{background:#b42318}
+.franja .btn{--bs-btn-padding-y:.2rem;--bs-btn-font-weight:600}
+.bloq{opacity:.35;filter:grayscale(.5);pointer-events:none;user-select:none;transition:opacity .2s}
+.carga-inicial{padding:3.5rem 1rem;text-align:center}
+.carga-inicial .spinner-border{width:3rem;height:3rem;color:#0B1087}
+[data-bs-theme="dark"] .carga-inicial .spinner-border{color:#a9b1ff}
 </style></head>
 <body>
 <div class="tel">
  <div class="cabecera"><img src="encabezado.png" alt="Guardia Real · Grupo de Honores · Escuadrilla Plus Ultra"></div>
+ <div class="franja" id="franja" role="status" aria-live="polite" hidden></div>
  <div class="barra">
   <div class="contenedor py-3 d-flex flex-wrap gap-2 align-items-center justify-content-between barra-tit">
    <div>
@@ -103,13 +123,13 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
   </div>
  </div>
 
- <div class="contenedor py-3">
+ <div class="contenedor py-3" id="zona">
   <section id="v0" class="vista">
    <div class="row g-2 mb-3">
     <div class="col-12 col-sm-7"><input class="form-control" id="q0" placeholder="Buscar por nombre" aria-label="Buscar por nombre"></div>
     <div class="col-12 col-sm-5"><select class="form-select" id="fs0" aria-label="Sección"><option value="">Todas las secciones</option></select></div>
    </div>
-   <div id="c0"></div>
+   <div id="c0"><div class="carga-inicial" role="status"><div class="spinner-border" aria-hidden="true"></div><div class="fw-semibold mt-3">Cargando las solicitudes…</div><div class="small text-body-secondary">Puede tardar unos segundos.</div></div></div>
   </section>
 
   <section id="v4" class="vista" hidden>
@@ -160,12 +180,26 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
 <div class="aviso" id="aviso" hidden><div class="alert shadow mb-0 py-2" id="avisot"></div></div>
 
 <script>
-var API='https://script.google.com/macros/s/AKfycbzC3OEz8FAHaATrYN1FeJej5TtVPcPTUaCjDCgok-83f1TaHno25uvnqgTwO-eurDgHqw/exec';
-function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
+var MEMO='salientes-gestor',ZONA='zona',HUELLA='';
+// Memoria del último dato visto, solo en este navegador. Se guarda con la huella de la clave, nunca la clave.
+function huella(k){try{return crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}).catch(function(){return ''})}catch(e){return Promise.resolve('')}}
+function memoLeer(h){try{var m=JSON.parse(localStorage.getItem(MEMO)||'null');if(h&&m&&m.h===h&&Date.now()-m.t<30*864e5)return m.d}catch(e){}return null}
+function memoGuardar(h,d){try{if(h)localStorage.setItem(MEMO,JSON.stringify({h:h,t:Date.now(),d:d}))}catch(e){}}
+function memoBorrar(){try{localStorage.removeItem(MEMO)}catch(e){}}
+// Franja de arriba: 'carga' (azul, con rueda), 'ok' (verde, se va sola), 'mal' (roja, con Reintentar) o null (se oculta).
+function franja(modo,texto,reintentar){var f=document.getElementById('franja');clearTimeout(franja.t);f.innerHTML='';
+ if(!modo){f.hidden=true;return}
+ f.className='franja '+modo;f.hidden=false;
+ if(modo==='carga'){var s=document.createElement('span');s.className='spinner-border spinner-border-sm';s.setAttribute('aria-hidden','true');f.appendChild(s)}
+ f.appendChild(document.createTextNode((modo==='ok'?'✓ ':'')+texto));
+ if(reintentar){var b=document.createElement('button');b.className='btn btn-light btn-sm';b.textContent='Reintentar';b.onclick=reintentar;f.appendChild(b)}
+ if(modo==='ok')franja.t=setTimeout(function(){f.hidden=true},1800)}
+// Mientras se actualiza, lo de debajo se ve apagado y no se puede tocar.
+function bloquear(si){var z=document.getElementById(ZONA);z.classList.toggle('bloq',si);z.inert=si;z.setAttribute('aria-busy',si?'true':'false')}
 function llamarApi(cuerpo,ok,mal){fetch(API,{method:'POST',body:JSON.stringify(cuerpo)}).then(function(r){return r.json()}).then(function(r){if(r&&r.ok)ok(r.datos);else mal(new Error(r&&r.error||'Error desconocido'))}).catch(function(){mal(new Error('No se pudo conectar. Revisa la conexión e inténtalo de nuevo.'))})}
 (function(){var root=document.documentElement;function tema(){root.setAttribute('data-bs-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}tema();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)})();
 
-var K=leerClave('g'),D=null,ACC=null,OCUPADO=false,SEC=false;
+var K=CLAVE,D=null,ACC=null,OCUPADO=false,SEC=false;
 function $(i){return document.getElementById(i)}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e}
 function sinTildes(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
@@ -180,9 +214,21 @@ function tabla(cab,clases){var w=el('div','card shadow-sm'),r=el('div','table-re
 function quedan(cod){var c=String(cod||'').split(' ')[0];for(var i=0;i<D.salientes.length;i++)if(D.salientes[i].codigo===c)return D.salientes[i].restantes;return null}
 
 function cargar(){
- $('act').textContent='Cargando…';
  if(!K){$('act').textContent='Sin acceso';vacio($('c0'),'Este enlace de gestor no es válido. Pide al responsable uno nuevo.');return}
- llamarApi({accion:'datos',clave:K},function(d){D=d;pintarTodo()},function(e){$('act').textContent='Sin acceso';vacio($('c0'),e.message||String(e))});
+ // La primera petición ya salió al abrir la página (PEDIDO); las siguientes (Actualizar, tras un cambio) se hacen aquí.
+ var p=PEDIDO||fetch(API,{method:'POST',body:JSON.stringify({accion:'datos',clave:K})}).then(function(r){return r.json()});PEDIDO=null;
+ $('recargar').disabled=true;
+ if(D){bloquear(true);franja('carga','Actualizando datos… espera un momento')}else $('act').textContent='Cargando…';
+ var fallo=function(msg){bloquear(false);$('recargar').disabled=false;
+  if(D)franja('mal','No se ha podido actualizar. Lo que ves es de las '+D.actualizado+'.',cargar);
+  else{$('act').textContent='Sin conexión';vacio($('c0'),msg)}};
+ p.then(function(r){
+  if(r&&r.ok){D=r.datos;memoGuardar(HUELLA,D);bloquear(false);$('recargar').disabled=false;pintarTodo();franja('ok','Datos al día');return}
+  var msg=r&&r.error||'Error desconocido';
+  if(/no es válido/.test(msg)){memoBorrar();D=null;bloquear(false);franja(null);$('recargar').disabled=false;$('act').textContent='Sin acceso';
+   ['c1','c2','c3','c4'].forEach(function(i){$(i).innerHTML=''});vacio($('c0'),msg);document.querySelector('#pestanas .nav-link[data-v="v0"]').click();return}
+  fallo(msg);
+ }).catch(function(){fallo('No se pudo conectar. Revisa la conexión e inténtalo de nuevo.')});
 }
 // Qué puede hacer este gestor (columna "Puede" de la pestaña Gestores). Todos pueden rechazar. El servidor también lo comprueba.
 function puedeAutorizar(){return !D.puede||D.puede.autorizar}
@@ -326,6 +372,8 @@ document.querySelectorAll('#pestanas .nav-link').forEach(function(b){b.addEventL
 ['q','fs','fe','ft'].forEach(function(i){$(i).oninput=function(){if(D)pintar()}});
 $('q2').oninput=function(){if(D)pintarSaldo()};
 ['q3','fe3'].forEach(function(i){$(i).oninput=function(){if(D)pintarSalientes()}});
-cargar();
+// Si este gestor ya abrió la web en este navegador, se enseña al momento lo último que vio (bloqueado) y se actualiza.
+if(!K)cargar();
+else huella(K).then(function(h){HUELLA=h;var m=memoLeer(h);if(m){D=m;pintarTodo()}cargar()});
 </script>
 </body></html>
