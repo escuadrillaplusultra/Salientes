@@ -80,6 +80,9 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
 .tel{container-type:inline-size;min-height:100vh}
 .vacio{padding:2rem 1rem;text-align:center;color:var(--bs-secondary-color)}
 .obs{font-size:.8rem;color:var(--bs-secondary-color)}
+.cabo-sep{border-top:2px solid var(--bs-border-color);margin:2rem 0 1.25rem;padding-top:1.25rem}
+.tabla-saldo td.num,.tabla-saldo th.num{text-align:center;width:1%;white-space:nowrap}
+.tabla-saldo td.disp{font-weight:700}
 </style></head>
 <body>
 <div class="tel">
@@ -101,6 +104,37 @@ function filaSol(r){
  i.appendChild(el('div','small text-body-secondary','Saliente '+r.saliente+(r.motivo?' · Motivo: '+r.motivo:'')));
  f.appendChild(i);f.appendChild(el('span','badge rounded-pill est est-'+r.estado,r.estado));return f}
 function lista(arr,vacio,cl){var c=el('div','list-group shadow-sm '+(cl||''));if(!arr.length)c.appendChild(el('div','list-group-item vacio',vacio));arr.forEach(function(r){c.appendChild(filaSol(r))});return c}
+function pintarCabo(app,C){
+ var z=el('div','cabo-sep');
+ z.appendChild(el('h1','h4 fw-bold mb-1','Mi gente · '+C.seccion));
+ z.appendChild(el('div','small text-body-secondary mb-3','Lo ves porque eres cabo de esta sección. Solo lectura.'));
+ var bus=el('input','form-control mb-3');bus.type='search';bus.placeholder='Buscar por nombre';bus.setAttribute('aria-label','Buscar por nombre');z.appendChild(bus);
+ z.appendChild(titulo('Saldo de cada persona'));
+ var tw=el('div','card shadow-sm mb-4'),t=el('table','table tabla-saldo mb-0 align-middle'),th=el('thead'),tr=el('tr');
+ [['Nombre',''],['Disponibles','num'],['Generados','num solo-ancho'],['Aprobados','num solo-ancho'],['Pendientes','num']].forEach(function(x){tr.appendChild(el('th',x[1],x[0]))});
+ th.appendChild(tr);t.appendChild(th);var tb=el('tbody');t.appendChild(tb);tw.appendChild(t);z.appendChild(tw);
+ z.appendChild(titulo('Días pedidos por tu gente'));
+ var lp=el('div','list-group shadow-sm mb-3');z.appendChild(lp);
+ var det=el('details','mb-4'),sm=el('summary','text-body-secondary small mb-2','');sm.style.cursor='pointer';det.appendChild(sm);var la=el('div','list-group shadow-sm');det.appendChild(la);z.appendChild(det);
+ function fila(r){var f=el('div','list-group-item d-flex justify-content-between align-items-start gap-2 py-3'),i=el('div');
+  i.appendChild(el('div','fw-semibold',diaSemana(r.iso)+r.dia));
+  i.appendChild(el('div','small',r.nombre));
+  i.appendChild(el('div','small text-body-secondary','Saliente '+r.saliente));
+  f.appendChild(i);f.appendChild(el('span','badge rounded-pill est est-'+r.estado,r.estado));return f}
+ function filtrar(){
+  var q=bus.value.trim().toLowerCase(),ok=function(n){return !q||n.toLowerCase().indexOf(q)>-1};
+  tb.innerHTML='';var per=C.personas.filter(function(p){return ok(p.nombre)});
+  if(!per.length){var v=el('tr'),d=el('td','vacio','Nadie coincide con la búsqueda.');d.colSpan=5;v.appendChild(d);tb.appendChild(v)}
+  per.forEach(function(p){var r=el('tr');r.appendChild(el('td','',p.nombre));r.appendChild(el('td','num disp',p.disponibles));
+   r.appendChild(el('td','num solo-ancho',p.generados));r.appendChild(el('td','num solo-ancho',p.aprobados));r.appendChild(el('td','num',p.pendientes));tb.appendChild(r)});
+  var so=C.solicitudes.filter(function(r){return ok(r.nombre)}),o=function(a,b){return (a.iso||'9999').localeCompare(b.iso||'9999')||a.nombre.localeCompare(b.nombre)};
+  var pr=so.filter(function(r){return !r.iso||r.iso>=D_HOY}).sort(o),pa=so.filter(function(r){return r.iso&&r.iso<D_HOY}).sort(function(a,b){return o(b,a)});
+  lp.innerHTML='';if(!pr.length)lp.appendChild(el('div','list-group-item vacio','No hay días pedidos para los próximos días.'));pr.forEach(function(r){lp.appendChild(fila(r))});
+  la.innerHTML='';pa.forEach(function(r){la.appendChild(fila(r))});sm.textContent='Días anteriores ('+pa.length+')';det.style.display=pa.length?'':'none';
+ }
+ bus.addEventListener('input',filtrar);filtrar();app.appendChild(z);
+}
+var D_HOY='';
 function pintar(D){
  var app=document.getElementById('app');app.innerHTML='';
  if(D.error){var e=el('div','card shadow-sm mt-3'),b=el('div','card-body text-center py-4');b.appendChild(el('h1','h4 fw-bold','No se puede mostrar'));b.appendChild(el('p','text-body-secondary mb-0',D.error));e.appendChild(b);app.appendChild(e);return}
@@ -133,7 +167,8 @@ function pintar(D){
   var p=el('div','progress');p.setAttribute('role','progressbar');p.setAttribute('aria-label','Días que quedan');p.setAttribute('aria-valuenow',num(g.quedan));p.setAttribute('aria-valuemin','0');p.setAttribute('aria-valuemax',num(g.dias));
   var bar=el('div','progress-bar');bar.style.width=pc+'%';p.appendChild(bar);it.appendChild(p);c.appendChild(it)});
  app.appendChild(c);
- app.appendChild(el('div','alert alert-secondary small mb-0','🔒 Este enlace es personal. No lo reenvíes: quien lo tenga puede ver estos datos. Si lo pierdes, pide uno nuevo al responsable.'));
+ D_HOY=D.hoy;if(D.cabo)pintarCabo(app,D.cabo);
+ app.appendChild(el('div','alert alert-secondary small mb-0','🔒 Este enlace es personal. No lo reenvíes: quien lo tenga puede ver estos datos'+(D.cabo?', también los de tu sección':'')+'. Si lo pierdes, pide uno nuevo al responsable.'));
 }
 (function(){var k=leerClave('k');
  if(!k){pintar({error:'Este enlace no es válido o ha caducado. Pide al responsable que te envíe uno nuevo.'});return}
