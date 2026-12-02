@@ -114,6 +114,62 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     await ctx.close();
   }
 
+  // Cabo: cargar un saliente generado desde su web (una persona por carga)
+  for (const ancho of ['movil', 'ordenador']) {
+    console.log('\n=== Cabo: cargar salientes (' + ancho + ') ===');
+    const ctx = await navegador.newContext({ viewport: ancho === 'movil' ? { width: 390, height: 844 } : { width: 1280, height: 800 } });
+    const p = await ctx.newPage(); const errores = []; p.on('pageerror', e => errores.push(e.message));
+    const cabo = DATOS('cabo'); const enviados = []; let respuesta = 'bien';
+    await p.route('https://script.google.com/**', r => {
+      const q = JSON.parse(r.request().postData() || '{}');
+      if (q.accion !== 'cargar') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(cabo) });
+      enviados.push(q);
+      if (respuesta === 'caida') return r.abort('internetdisconnected');
+      const body = respuesta === 'bien'
+        ? { ok: true, datos: { codigo: 'S123', nombre: q.p.nombre, fecha: '30/11/2026', dias: q.p.dias, motivo: q.p.motivo } }
+        : { ok: false, error: 'Solo puedes cargar salientes de la gente de 2ª sección.' };
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    });
+    await p.goto(base + '/index.html#k=' + CLAVE); await p.waitForSelector('text=Cargar salientes generados');
+    const boton = p.locator('button', { hasText: 'Cargar salientes generados' });
+    ok(await boton.count() === 1 && !(await p.locator('a[href*="docs.google.com/forms"]', { hasText: 'Cargar' }).count()), 'El botón abre la pantalla de la web, no el formulario');
+    await boton.click();
+    const nombres = await p.locator('.lista-carga label').allInnerTexts();
+    const gente = cabo.datos.cabo.personas.map(x => x.nombre);
+    ok(nombres.length === gente.length && gente.every(n => nombres.some(t => t.indexOf(n) === 0)), 'Solo salen las personas de su sección: ' + gente.join(', '));
+    ok(await p.locator('.lista-carga input[type=radio]').count() === gente.length && await p.locator('.lista-carga input[type=checkbox]').count() === 0, 'Se elige una sola persona');
+    await p.click('button:has-text("Cargar saliente")');
+    ok(/Elige a la persona/.test(await p.locator('.alert-danger').innerText()) && enviados.length === 0, 'Sin persona: avisa y no envía nada');
+    await p.locator('.lista-carga label', { hasText: gente[1] }).click();
+    await p.fill('#c-fecha', '2026-11-30'); await p.selectOption('#c-dias', '2');
+    await p.click('button:has-text("Cargar saliente")');
+    ok(/motivo/.test(await p.locator('.alert-danger').innerText()) && enviados.length === 0, 'Sin motivo: avisa y no envía nada');
+    await p.fill('#c-motivo', 'Guardia en Palacio');
+    await p.click('button:has-text("Cargar saliente")'); await p.waitForSelector('.alert-success');
+    const e1 = enviados[0] || {};
+    ok(e1.accion === 'cargar' && e1.clave === CLAVE && e1.p && e1.p.nombre === gente[1] && e1.p.fecha === '2026-11-30' && e1.p.dias === 2 && e1.p.motivo === 'Guardia en Palacio', 'Envía al servidor la persona, fecha, días y motivo con su clave');
+    const okTxt = await p.locator('.alert-success').innerText();
+    ok(/Cargado: S123/.test(okTxt) && okTxt.indexOf(gente[1]) > -1, 'Dice que se ha cargado y con qué código');
+    ok(await p.inputValue('#c-motivo') === 'Guardia en Palacio' && await p.inputValue('#c-fecha') === '2026-11-30' && !(await p.locator('.lista-carga input:checked').count()), 'Para cargar otro: mantiene fecha, días y motivo, y hay que volver a elegir persona');
+    if (ancho === 'movil') await p.screenshot({ path: path.join(CAPTURAS, 'Cabo_cargado_movil.png'), fullPage: true });
+    respuesta = 'mal'; await p.locator('.lista-carga label', { hasText: gente[0] }).click();
+    await p.click('button:has-text("Cargar saliente")'); await p.waitForSelector('.alert-danger:not([hidden])');
+    ok(/Solo puedes cargar/.test(await p.locator('.alert-danger').innerText()) && await p.locator('button:has-text("Cargar saliente")').isEnabled(), 'Si el servidor lo rechaza, enseña el motivo y deja reintentar');
+    respuesta = 'caida'; await p.click('button:has-text("Cargar saliente")'); await p.waitForFunction(() => /confirmar la carga/.test(document.body.innerText));
+    ok(true, 'Sin conexión: avisa de que no se pudo confirmar');
+    ok(!(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)), 'No se sale de la pantalla por los lados');
+    await p.click('text=← Volver a mis salientes');
+    ok(/Saldo de cada persona/.test(await p.evaluate(() => document.body.innerText)), 'Volver: regresa a su página');
+    ok(errores.length === 0, 'Sin errores en la página' + (errores.length ? ' -> ' + errores.join(' | ') : ''));
+    await ctx.close();
+  }
+  // El personal que no es cabo no ve el botón
+  {
+    const r = await abrir(navegador, base, 'index.html', CLAVE, DATOS('personal'), 'movil');
+    ok(!/Cargar salientes generados/.test(r.texto), 'Quien no es cabo no ve el botón de cargar');
+    await r.ctx.close();
+  }
+
   await navegador.close(); servidor.close();
   console.log('\n' + (fallos ? fallos + ' FALLO(S) de ' + total + ':\n - ' + lista.join('\n - ') : 'TODAS LAS PRUEBAS DE LAS WEBS OK (' + total + ')'));
   process.exit(fallos ? 1 : 0);
