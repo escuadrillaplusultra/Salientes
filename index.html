@@ -102,6 +102,7 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
 .carga-inicial{padding:3.5rem 1rem;text-align:center}
 .carga-inicial .spinner-border{width:3rem;height:3rem;color:#0B1087}
 [data-bs-theme="dark"] .carga-inicial .spinner-border{color:#a9b1ff}
+.lista-carga{max-height:260px;overflow:auto}
 </style></head>
 <body>
 <div class="tel">
@@ -110,7 +111,6 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
  <div class="contenedor py-4" style="max-width:760px" id="app"><div class="carga-inicial" role="status"><div class="spinner-border" aria-hidden="true"></div><div class="fw-semibold mt-3">Cargando tus datos…</div><div class="small text-body-secondary">Puede tardar unos segundos.</div></div></div>
 </div>
 <script>
-var FORM_CARGAR='https://docs.google.com/forms/d/e/1FAIpQLSfiQpiJVDO72znB8iQo-FsJL4xtG0UP_v8z1nqtWs7luBLWQQ/viewform';
 var FORM_PEDIR='https://docs.google.com/forms/d/e/1FAIpQLSfPK4ovqGBTgFPzoFZ-pInOa43i378yRn0iCCDzoRRMSFSIwQ/viewform';
 var MEMO='salientes-personal',ZONA='app';
 // Memoria del último dato visto, solo en este navegador. Se guarda con la huella de la clave, nunca la clave.
@@ -169,6 +169,52 @@ function pintarCabo(app,C){
  }
  bus.addEventListener('input',filtrar);filtrar();app.appendChild(z);
 }
+// Pantalla del cabo para cargar un saliente generado de una persona de su sección (una por carga).
+// El servidor vuelve a comprobar que es cabo y que la persona es de su sección; aquí solo se ayuda a rellenar.
+var CARGA={};
+function pintarCarga(D,hecho){
+ var app=document.getElementById('app');app.innerHTML='';window.scrollTo(0,0);
+ var vol=el('button','btn btn-link px-0 mb-2','← Volver a mis salientes');vol.type='button';vol.onclick=function(){pintar(D)};app.appendChild(vol);
+ app.appendChild(el('h1','h3 fw-bold mb-1','Cargar salientes generados'));
+ app.appendChild(el('div','small text-body-secondary mb-3','Solo aparece la gente de '+D.cabo.seccion+'. Queda registrado a tu nombre, igual que con el formulario.'));
+ if(hecho){var ok=el('div','alert alert-success shadow-sm');ok.setAttribute('role','status');ok.appendChild(el('div','fw-bold mb-1','✓ Cargado: '+hecho.codigo));
+  ok.appendChild(el('div','small',hecho.nombre+' · generado el '+hecho.fecha+' · '+hecho.dias+(hecho.dias==1?' día':' días')+' · '+hecho.motivo));
+  ok.appendChild(el('div','small text-body-secondary mt-1','Puedes cargar otro. Los saldos se actualizan al volver a abrir el enlace.'));app.appendChild(ok)}
+ var err=el('div','alert alert-danger shadow-sm');err.setAttribute('role','alert');err.hidden=true;app.appendChild(err);
+ var card=el('div','card shadow-sm mb-3'),b=el('div','card-body');card.appendChild(b);
+ b.appendChild(el('div','form-label fw-semibold mb-1','Persona'));
+ var bus=el('input','form-control form-control-sm mb-2');bus.type='search';bus.placeholder='Buscar por nombre';bus.setAttribute('aria-label','Buscar por nombre');b.appendChild(bus);
+ var lg=el('div','list-group lista-carga mb-3');lg.setAttribute('role','radiogroup');lg.setAttribute('aria-label','Persona');b.appendChild(lg);
+ var elegido='';
+ D.cabo.personas.forEach(function(p){var l=el('label','list-group-item d-flex gap-2 align-items-center py-2'),c=el('input','form-check-input m-0');c.type='radio';c.name='persona';c.value=p.nombre;
+  c.onchange=function(){elegido=p.nombre};l.appendChild(c);l.appendChild(el('span','',p.nombre));l.appendChild(el('span','ms-auto small text-body-secondary','Disp. '+p.disponibles));lg.appendChild(l)});
+ bus.addEventListener('input',function(){var q=bus.value.trim().toLowerCase();Array.prototype.forEach.call(lg.children,function(l){l.style.display=!q||l.textContent.toLowerCase().indexOf(q)>-1?'':'none'})});
+ var fila=el('div','row g-3');b.appendChild(fila);
+ var c1=el('div','col-12 col-sm-6'),c2=el('div','col-12 col-sm-6');fila.appendChild(c1);fila.appendChild(c2);
+ var lf=el('label','form-label fw-semibold mb-1','Fecha en que se genera');lf.htmlFor='c-fecha';c1.appendChild(lf);
+ var f=el('input','form-control');f.type='date';f.id='c-fecha';f.max=D.hoy;f.value=CARGA.fecha||'';c1.appendChild(f);c1.appendChild(el('div','form-text','No puede ser posterior a hoy.'));
+ var ln=el('label','form-label fw-semibold mb-1','Nº de días');ln.htmlFor='c-dias';c2.appendChild(ln);
+ var n=el('select','form-select');n.id='c-dias';for(var k=1;k<=10;k++){var o=el('option','',k);o.value=k;n.appendChild(o)}n.value=CARGA.dias||'1';c2.appendChild(n);c2.appendChild(el('div','form-text','Del 1 al 10.'));
+ var wm=el('div','mt-3'),lm=el('label','form-label fw-semibold mb-1','Motivo / servicio');lm.htmlFor='c-motivo';wm.appendChild(lm);
+ var m=el('input','form-control');m.id='c-motivo';m.maxLength=150;m.placeholder='Ej.: Guardia, Honores en Palacio…';m.value=CARGA.motivo||'';wm.appendChild(m);b.appendChild(wm);
+ app.appendChild(card);
+ var g=el('button','btn btn-primary btn-lg w-100 shadow-sm mb-1','Cargar saliente');g.type='button';app.appendChild(g);
+ app.appendChild(el('div','small text-body-secondary text-center mb-4','Se apunta en la hoja al momento, igual que con el formulario.'));
+ function mal(t){err.textContent=t;err.hidden=false;err.scrollIntoView({block:'center'})}
+ g.onclick=function(){
+  err.hidden=true;var motivo=m.value.trim();
+  if(!elegido)return mal('Elige a la persona.');
+  if(!f.value)return mal('Escribe la fecha en que se generó el saliente.');
+  if(f.value>D.hoy)return mal('La fecha en que se genera no puede ser posterior a hoy.');
+  if(!motivo)return mal('Escribe el motivo o servicio.');
+  CARGA={fecha:f.value,dias:n.value,motivo:motivo};
+  g.disabled=true;g.innerHTML='';var sp=el('span','spinner-border spinner-border-sm me-2');sp.setAttribute('aria-hidden','true');g.appendChild(sp);g.appendChild(document.createTextNode('Cargando…'));
+  fetch(API,{method:'POST',body:JSON.stringify({accion:'cargar',clave:CLAVE,p:{nombre:elegido,fecha:f.value,dias:Number(n.value),motivo:motivo}})})
+   .then(function(r){return r.json()})
+   .then(function(r){if(r&&r.ok){memoBorrar();pintarCarga(D,r.datos)}else{g.disabled=false;g.textContent='Cargar saliente';mal((r&&r.error)||'No se ha podido cargar. Inténtalo de nuevo.')}})
+   .catch(function(){g.disabled=false;g.textContent='Cargar saliente';mal('No se ha podido confirmar la carga. Antes de repetirla, vuelve a abrir el enlace y mira en el saldo de tu sección si ya aparece.')});
+ };
+}
 var D_HOY='';
 function pintar(D){
  var app=document.getElementById('app');app.innerHTML='';
@@ -186,10 +232,10 @@ function pintar(D){
  app.appendChild(pedir);
  app.appendChild(el('div','small text-body-secondary text-center mb-4','Se abre el formulario. Un día por solicitud, con tu cuenta de Google de siempre.'));
  if(D.cabo){
-  var cargar=el('a','btn btn-outline-primary btn-lg w-100 shadow-sm mb-1','📝 Cargar salientes generados');
-  cargar.href=FORM_CARGAR;cargar.target='_blank';cargar.rel='noopener';
+  var cargar=el('button','btn btn-outline-primary btn-lg w-100 shadow-sm mb-1','📝 Cargar salientes generados');
+  cargar.type='button';cargar.onclick=function(){pintarCarga(D)};
   app.appendChild(cargar);
-  app.appendChild(el('div','small text-body-secondary text-center mb-4','Solo lo ves porque eres cabo. Abre el formulario para apuntar los salientes que genera tu gente.'));
+  app.appendChild(el('div','small text-body-secondary text-center mb-4','Solo lo ves porque eres cabo. Apunta aquí los salientes que genera la gente de tu sección.'));
  }
  var orden=function(a,b){return (a.iso||'9999').localeCompare(b.iso||'9999')};
  var prox=D.solicitudes.filter(function(r){return !r.iso||r.iso>=D.hoy}).sort(orden);
