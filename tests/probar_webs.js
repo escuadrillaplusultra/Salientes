@@ -206,6 +206,33 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     await r.ctx.close();
   }
 
+  // DEMO con datos inventados: al día con las páginas reales, sin llamadas a Google y con los botones funcionando
+  console.log('\n=== Demo ===');
+  ok(require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'hacer_demo.js'), '--comprobar']).status === 0, 'La demo está al día con las páginas reales (si no: node tests/hacer_demo.js)');
+  for (const ancho of ['movil', 'ordenador']) {
+    const ctx = await navegador.newContext({ viewport: ancho === 'movil' ? { width: 390, height: 844 } : { width: 1280, height: 800 } });
+    const p = await ctx.newPage(); const errores = []; let aGoogle = 0;
+    p.on('pageerror', e => errores.push(e.message));
+    await p.route('https://script.google.com/**', r => { aGoogle++; r.abort(); });
+    await p.goto(base + '/demo-gestores.html'); await p.waitForSelector('text=Gestor de la demo');
+    ok(/DEMO con datos inventados/.test(await p.locator('#franja-demo').innerText()), 'Demo gestores (' + ancho + '): franja de demo visible');
+    const antes = Number((await p.locator('text=/Por autorizar \\d+/').first().innerText()).match(/\d+/)[0]);
+    await p.locator('button:text-is("Autorizar") >> visible=true').first().click();
+    await p.click('#dsi'); await p.waitForTimeout(800);
+    await p.waitForFunction(n => { const m = document.body.innerText.match(/Por autorizar (\d+)/); return m && Number(m[1]) === n - 1; }, antes, { timeout: 5000 }).catch(() => {});
+    const despues = Number((await p.locator('text=/Por autorizar \\d+/').first().innerText()).match(/\d+/)[0]);
+    ok(despues === antes - 1, 'Demo gestores (' + ancho + '): autorizar funciona (' + antes + ' → ' + despues + ')');
+    await p.screenshot({ path: path.join(CAPTURAS, 'Demo_gestores_' + ancho + '.png') });
+    await p.goto(base + '/demo.html'); await p.waitForSelector('text=Hola, LAURA MARTÍN');
+    await p.click('a:has-text("Pedir un saliente")').catch(() => {});
+    ok(/no se abre el formulario/.test(await p.locator('#franja-demo').innerText()), 'Demo personal (' + ancho + '): no abre el formulario real');
+    await p.screenshot({ path: path.join(CAPTURAS, 'Demo_personal_' + ancho + '.png') });
+    await p.click('#reiniciar-demo'); await p.waitForSelector('text=Hola, LAURA MARTÍN');
+    ok(aGoogle === 0, 'Demo (' + ancho + '): ninguna llamada a Google');
+    ok(errores.length === 0, 'Demo (' + ancho + '): sin errores' + (errores.length ? ' -> ' + errores.join(' | ') : ''));
+    await ctx.close();
+  }
+
   await navegador.close(); servidor.close();
   console.log('\n' + (fallos ? fallos + ' FALLO(S) de ' + total + ':\n - ' + lista.join('\n - ') : 'TODAS LAS PRUEBAS DE LAS WEBS OK (' + total + ')'));
   process.exit(fallos ? 1 : 0);
