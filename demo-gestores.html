@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<!-- GENERADO por tests/hacer_demo.js: no editar a mano -->
+<html lang="es"><head><meta charset="utf-8"><script src="demo.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script>
+// Los datos se piden nada más abrir, sin esperar a que cargue el diseño.
+var VERSION_WEB='2/12/2026';
+var VSRV='';function verVersion(r){try{if(r&&r.version)VSRV=String(r.version);var v=document.getElementById('version');if(v)v.textContent='Versión web '+VERSION_WEB+(VSRV?' · servidor '+VSRV:'')}catch(e){}}
+var API='https://script.google.com/macros/s/AKfycbzjyncu66LTYsWSUendF1XraUZ4619lJyGHaRH3suSt1P5mk7BIcwrnSxKHAGsxXt1v5A/exec';
+function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
+var CLAVE=leerClave('g');
+var PEDIDO=CLAVE?fetch(API,{method:'POST',body:JSON.stringify({accion:'datos',clave:CLAVE})}).then(function(r){return r.json()}):null;
+if(PEDIDO)PEDIDO.catch(function(){});
+</script>
+<meta name="theme-color" content="#0B1087"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Gestores"><link rel="icon" type="image/png" href="icono-192.png">
+<title>DEMO · Salientes · Gestores</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<style>
+[hidden]{display:none!important}
+:root{
+ --azul:#0B1087; --azul-rgb:11,16,135; --azul-texto:#0B1087; --azul-suave:#e8e9f7;
+ --bs-primary:#0B1087; --bs-primary-rgb:11,16,135; --bs-link-color:#0B1087; --bs-link-color-rgb:11,16,135;
+ --bs-link-hover-color:#070a5c; --bs-focus-ring-color:rgba(11,16,135,.25);
+ --bs-primary-text-emphasis:#0B1087; --bs-primary-bg-subtle:#e8e9f7; --bs-primary-border-subtle:#b9bce6;
+ --bs-body-bg:#f5f6fa;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+ color-scheme:dark}}
+[data-bs-theme="dark"]{
+ --bs-body-bg:#12131a; --bs-tertiary-bg:#1a1c25; --bs-link-color:#a9b1ff; --bs-link-color-rgb:169,177,255; --bs-link-hover-color:#c9ceff;
+ --bs-primary-text-emphasis:#a9b1ff; --bs-primary-bg-subtle:#1c1f45; --bs-primary-border-subtle:#343a8a;
+}
+body{background:var(--bs-body-bg);color:var(--bs-body-color)}
+:root{--sup:#fff;--naranja:#b45309}
+[data-bs-theme="dark"]{--sup:#1c1e28;--naranja:#fdba74}
+.card,.list-group-item,.form-control,.form-select,.modal-content{--bs-card-bg:var(--sup);background-color:var(--sup)}
+.btn-outline-warning{--bs-btn-color:var(--naranja);--bs-btn-border-color:var(--naranja);--bs-btn-hover-bg:#d97706;--bs-btn-hover-border-color:#d97706;--bs-btn-hover-color:#fff;--bs-btn-active-bg:#b45309;--bs-btn-active-color:#fff}
+/* La web */
+.btn-primary{--bs-btn-bg:#0B1087;--bs-btn-border-color:#0B1087;--bs-btn-hover-bg:#080c6b;--bs-btn-hover-border-color:#080c6b;--bs-btn-active-bg:#060954;--bs-btn-active-border-color:#060954}
+[data-bs-theme="dark"] .btn-primary{--bs-btn-bg:#3b45c9;--bs-btn-border-color:#3b45c9;--bs-btn-hover-bg:#4b55db;--bs-btn-hover-border-color:#4b55db}
+.btn-outline-primary{--bs-btn-color:var(--azul-texto);--bs-btn-border-color:var(--azul-texto);--bs-btn-hover-bg:var(--azul);--bs-btn-hover-border-color:var(--azul);--bs-btn-active-bg:var(--azul)}
+.cabecera{background:#0B1087}
+.cabecera img{display:block;width:100%;max-width:1040px;margin:0 auto;height:auto}
+.cabecera .txt{max-width:1040px;margin:0 auto;padding:14px 16px;color:#fff;font-weight:700;letter-spacing:.08em;font-size:13px}
+.barra{background:var(--bs-body-bg);border-bottom:1px solid var(--bs-border-color)}
+.contenedor{max-width:1040px;margin:0 auto;padding-left:16px;padding-right:16px}
+.nav-pills{--bs-nav-pills-link-active-bg:#0B1087;gap:4px;flex-wrap:nowrap;overflow-x:auto}
+[data-bs-theme="dark"] .nav-pills{--bs-nav-pills-link-active-bg:#3b45c9}
+.nav-pills .nav-link{white-space:nowrap;color:var(--bs-body-color)}
+.nav-pills .nav-link.active{color:#fff}
+.nav-pills .nav-link .badge{background:#fff;color:#0B1087}
+.nav-pills .nav-link:not(.active) .badge{background:#0B1087;color:#fff}
+[data-bs-theme="dark"] .nav-pills .nav-link:not(.active) .badge{background:#3b45c9}
+.est{font-weight:600}
+.est-Pendiente{background:#fff2a8;color:#5c4a00}
+.est-Autorizado{background:#ffd8a8;color:#7a3d00}
+.est-Aprobado{background:#c9ecd8;color:#14532d}
+.est-Rechazado{background:#f8cdc8;color:#7f1d1d}
+.est-Activo{background:#c9ecd8;color:#14532d}
+.est-Anulado{background:#f8cdc8;color:#7f1d1d}
+.tarjeta-sol .card-body{display:grid;gap:.5rem}
+.tarjeta-sol .nombre{font-weight:600;font-size:1.05rem}
+.tarjeta-sol .acciones{display:flex;flex-wrap:wrap;gap:.5rem}
+.tarjeta-sol .acciones .btn{flex:1 1 auto}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.table th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--bs-secondary-color);font-weight:600}
+.table .mes td{background:var(--bs-tertiary-bg);font-weight:600;color:var(--bs-secondary-color);font-size:.85rem}
+.dato{text-align:center}
+.dato .valor{font-size:1.9rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.dato .etq{font-size:.8rem;color:var(--bs-secondary-color)}
+.dato.dest{background:#0B1087;color:#fff;border-color:#0B1087}
+.dato.dest .etq{color:rgba(255,255,255,.8)}
+[data-bs-theme="dark"] .dato.dest{background:#2c35b0;border-color:#2c35b0}
+.progress{height:6px}
+.progress-bar{background:#0B1087}
+[data-bs-theme="dark"] .progress-bar{background:#7c86ff}
+.modal-velo{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:1050}
+.aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:1060;max-width:calc(100% - 32px)}
+/* Móvil: el contenedor manda, sirve igual en el marco y en un teléfono real */
+@container (max-width:600px){
+ .solo-ancho{display:none!important}
+ .cuad-saldo{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .lista-sol{grid-template-columns:1fr!important}
+ .table td,.table th{padding:.5rem .4rem}
+ .barra-tit h1{font-size:1.15rem!important}
+}
+.lista-sol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cuad-saldo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+:focus-visible{outline:2px solid var(--azul-texto);outline-offset:2px}
+.tel{container-type:inline-size;min-height:100vh}
+.vacio{padding:2rem 1rem;text-align:center;color:var(--bs-secondary-color)}
+.obs{font-size:.8rem;color:var(--bs-secondary-color)}
+
+/* Carga: franja de aviso y bloqueo mientras llegan los datos */
+.franja{position:sticky;top:0;z-index:1040;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem;padding:.75rem 1rem;font-weight:600;color:#fff;background:#0B1087;box-shadow:0 2px 10px rgba(0,0,0,.25);text-align:center}
+.franja.ok{background:#1E6B3A}.franja.mal{background:#b42318}
+.franja .btn{--bs-btn-padding-y:.2rem;--bs-btn-font-weight:600}
+.bloq{opacity:.35;filter:grayscale(.5);pointer-events:none;user-select:none;transition:opacity .2s}
+.carga-inicial{padding:3.5rem 1rem;text-align:center}
+.carga-inicial .spinner-border{width:3rem;height:3rem;color:#0B1087}
+[data-bs-theme="dark"] .carga-inicial .spinner-border{color:#a9b1ff}
+</style></head>
+<body>
+<div class="tel">
+ <div class="cabecera"><img src="encabezado.png" alt="Guardia Real · Grupo de Honores · Escuadrilla Plus Ultra"></div>
+ <div class="franja" id="franja" role="status" aria-live="polite" hidden></div>
+ <div class="barra">
+  <div class="contenedor py-3 d-flex flex-wrap gap-2 align-items-center justify-content-between barra-tit">
+   <div>
+    <h1 class="h4 mb-0 fw-bold">Salientes · Gestores</h1>
+    <div class="small text-body-secondary" id="act">Cargando…</div>
+   </div>
+   <button class="btn btn-outline-primary btn-sm" id="recargar">↻ Actualizar</button>
+  </div>
+  <div class="contenedor pb-2">
+   <ul class="nav nav-pills" id="pestanas">
+    <li class="nav-item"><button class="nav-link active" data-v="v0">Por autorizar <span class="badge rounded-pill ms-1" id="npr">0</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-v="v4">Por aprobar <span class="badge rounded-pill ms-1" id="npa">0</span></button></li>
+    <li class="nav-item"><button class="nav-link" data-v="v1">Solicitudes</button></li>
+    <li class="nav-item"><button class="nav-link" data-v="v2">Saldo</button></li>
+    <li class="nav-item"><button class="nav-link" data-v="v3">Salientes</button></li>
+   </ul>
+  </div>
+ </div>
+
+ <div class="contenedor py-3" id="zona">
+  <section id="v0" class="vista">
+   <div class="row g-2 mb-3">
+    <div class="col-12 col-sm-7"><input class="form-control" id="q0" placeholder="Buscar por nombre" aria-label="Buscar por nombre"></div>
+    <div class="col-12 col-sm-5"><select class="form-select" id="fs0" aria-label="Sección"><option value="">Todas las secciones</option></select></div>
+   </div>
+   <div id="c0"><div class="carga-inicial" role="status"><div class="spinner-border" aria-hidden="true"></div><div class="fw-semibold mt-3">Cargando las solicitudes…</div><div class="small text-body-secondary">Puede tardar unos segundos.</div></div></div>
+  </section>
+
+  <section id="v4" class="vista" hidden>
+   <div class="row g-2 mb-3">
+    <div class="col-12 col-sm-7"><input class="form-control" id="q4" placeholder="Buscar por nombre" aria-label="Buscar por nombre"></div>
+    <div class="col-12 col-sm-5"><select class="form-select" id="fs4" aria-label="Sección"><option value="">Todas las secciones</option></select></div>
+   </div>
+   <div id="c4"></div>
+  </section>
+
+  <section id="v1" class="vista" hidden>
+   <div class="row g-2 mb-3">
+    <div class="col-12 col-md-3"><input class="form-control" id="q" placeholder="Buscar por nombre" aria-label="Buscar por nombre"></div>
+    <div class="col-6 col-md-3"><select class="form-select" id="fs" aria-label="Sección"><option value="">Todas las secciones</option></select></div>
+    <div class="col-6 col-md-3"><select class="form-select" id="fe" aria-label="Estado"><option value="">Pendientes, autorizadas y aprobadas</option><option value="Pendiente">Pendiente</option><option value="Autorizado">Autorizado</option><option value="Aprobado">Aprobado</option><option value="Rechazado">Rechazado</option><option value="todos">Todas (con rechazadas)</option></select></div>
+    <div class="col-12 col-md-3"><select class="form-select" id="ft" aria-label="Fechas"><option value="futuro">Desde hoy</option><option value="todo">Todas las fechas</option></select></div>
+   </div>
+   <div id="c1"></div>
+  </section>
+
+  <section id="v2" class="vista" hidden>
+   <div class="mb-3"><input class="form-control" id="q2" placeholder="Buscar por nombre" aria-label="Buscar por nombre"></div>
+   <div id="c2"></div>
+  </section>
+
+  <section id="v3" class="vista" hidden>
+   <div class="row g-2 mb-3">
+    <div class="col-12 col-sm-7"><input class="form-control" id="q3" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código"></div>
+    <div class="col-12 col-sm-5"><select class="form-select" id="fe3" aria-label="Estado"><option value="">Solo con días restantes</option><option value="Activo">Todos los activos</option><option value="Anulado">Anulados</option><option value="todos">Todos</option></select></div>
+   </div>
+   <div id="c3"></div>
+  </section>
+ </div>
+</div>
+
+<div class="modal-velo" id="velo" hidden>
+ <div class="modal-content bg-body rounded-3 shadow" style="max-width:440px;width:100%" role="dialog" aria-modal="true" aria-labelledby="dt">
+  <div class="modal-header"><h2 class="modal-title h5" id="dt"></h2><button type="button" class="btn-close" id="dx" aria-label="Cerrar"></button></div>
+  <div class="modal-body">
+   <p class="small text-body-secondary mb-2" id="dd"></p>
+   <div id="dsl" class="mb-2" hidden><label for="dse" class="form-label small">Estado</label><select class="form-select" id="dse"></select></div>
+   <div id="dol"><label for="dob" class="form-label small">Observaciones</label>
+   <textarea class="form-control" id="dob" rows="3" placeholder="Opcional. Si rechazas, el motivo le llega por correo."></textarea></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-light" id="dno">Cancelar</button><button class="btn btn-primary" id="dsi">Confirmar</button></div>
+ </div>
+</div>
+<div class="aviso" id="aviso" hidden><div class="alert shadow mb-0 py-2" id="avisot"></div></div>
+
+<script>
+var MEMO='salientes-demo-gestor',ZONA='zona',HUELLA='';
+// Memoria del último dato visto, solo en este navegador. Se guarda con la huella de la clave, nunca la clave.
+function huella(k){try{return crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}).catch(function(){return ''})}catch(e){return Promise.resolve('')}}
+function memoLeer(h){try{var m=JSON.parse(localStorage.getItem(MEMO)||'null');if(h&&m&&m.h===h&&Date.now()-m.t<30*864e5)return m.d}catch(e){}return null}
+function memoGuardar(h,d){try{if(h)localStorage.setItem(MEMO,JSON.stringify({h:h,t:Date.now(),d:d}))}catch(e){}}
+function memoBorrar(){try{localStorage.removeItem(MEMO)}catch(e){}}
+// Franja de arriba: 'carga' (azul, con rueda), 'ok' (verde, se va sola), 'mal' (roja, con Reintentar) o null (se oculta).
+function franja(modo,texto,reintentar){var f=document.getElementById('franja');clearTimeout(franja.t);f.innerHTML='';
+ if(!modo){f.hidden=true;return}
+ f.className='franja '+modo;f.hidden=false;
+ if(modo==='carga'){var s=document.createElement('span');s.className='spinner-border spinner-border-sm';s.setAttribute('aria-hidden','true');f.appendChild(s)}
+ f.appendChild(document.createTextNode((modo==='ok'?'✓ ':'')+texto));
+ if(reintentar){var b=document.createElement('button');b.className='btn btn-light btn-sm';b.textContent='Reintentar';b.onclick=reintentar;f.appendChild(b)}
+ if(modo==='ok')franja.t=setTimeout(function(){f.hidden=true},1800)}
+// Mientras se actualiza, lo de debajo se ve apagado y no se puede tocar.
+function bloquear(si){var z=document.getElementById(ZONA);z.classList.toggle('bloq',si);z.inert=si;z.setAttribute('aria-busy',si?'true':'false')}
+function llamarApi(cuerpo,ok,mal){fetch(API,{method:'POST',body:JSON.stringify(cuerpo)}).then(function(r){return r.json()}).then(function(r){if(r&&r.ok)ok(r.datos);else mal(new Error(r&&r.error||'Error desconocido'))}).catch(function(){mal(new Error('No se pudo conectar. Revisa la conexión e inténtalo de nuevo.'))})}
+(function(){var root=document.documentElement;function tema(){root.setAttribute('data-bs-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}tema();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)})();
+
+var K=CLAVE,D=null,ACC=null,OCUPADO=false,SEC=false;
+function $(i){return document.getElementById(i)}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e}
+function sinTildes(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
+function nombreMes(iso){var n=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];return n[Number(iso.slice(5,7))-1]+' '+iso.slice(0,4)}
+function diaSemana(iso){if(!iso)return '';var d=new Date(iso+'T12:00:00');return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '}
+function pill(est){return el('span','badge rounded-pill est est-'+est,est)}
+function avisar(t,mal){var a=$('aviso');$('avisot').textContent=t;$('avisot').className='alert shadow mb-0 py-2 '+(mal?'alert-danger':'alert-dark');a.hidden=false;clearTimeout(avisar.t);avisar.t=setTimeout(function(){a.hidden=true},mal?9000:4500)}
+function porFecha(a,b){return (a.iso||'9999').localeCompare(b.iso||'9999')||a.nombre.localeCompare(b.nombre)}
+function vacio(c,t){c.innerHTML='';c.appendChild(el('div','card shadow-sm vacio',t))}
+function tabla(cab,clases){var w=el('div','card shadow-sm'),r=el('div','table-responsive'),t=el('table','table table-hover align-middle mb-0'),th=el('thead'),tr=el('tr');
+ cab.forEach(function(x,i){tr.appendChild(el('th',clases&&clases[i]||'',x))});th.appendChild(tr);t.appendChild(th);var tb=el('tbody');t.appendChild(tb);r.appendChild(t);w.appendChild(r);return {caja:w,cuerpo:tb}}
+function quedan(cod){var c=String(cod||'').split(' ')[0];for(var i=0;i<D.salientes.length;i++)if(D.salientes[i].codigo===c)return D.salientes[i].restantes;return null}
+
+function cargar(){
+ if(!K){$('act').textContent='Sin acceso';vacio($('c0'),'Este enlace de gestor no es válido. Pide al responsable uno nuevo.');return}
+ // La primera petición ya salió al abrir la página (PEDIDO); las siguientes (Actualizar, tras un cambio) se hacen aquí.
+ var p=PEDIDO||fetch(API,{method:'POST',body:JSON.stringify({accion:'datos',clave:K})}).then(function(r){return r.json()});PEDIDO=null;
+ $('recargar').disabled=true;
+ if(D){bloquear(true);franja('carga','Actualizando datos… espera un momento')}else $('act').textContent='Cargando…';
+ var fallo=function(msg){bloquear(false);$('recargar').disabled=false;
+  if(D)franja('mal','No se ha podido actualizar. Lo que ves es de las '+D.actualizado+'.',cargar);
+  else{$('act').textContent='Sin conexión';vacio($('c0'),msg)}};
+ p.then(function(r){verVersion(r);
+  if(r&&r.ok){D=r.datos;memoGuardar(HUELLA,D);bloquear(false);$('recargar').disabled=false;pintarTodo();franja('ok','Datos al día');return}
+  var msg=r&&r.error||'Error desconocido';
+  if(/no es válido/.test(msg)){memoBorrar();D=null;bloquear(false);franja(null);$('recargar').disabled=false;$('act').textContent='Sin acceso';
+   ['c1','c2','c3','c4'].forEach(function(i){$(i).innerHTML=''});vacio($('c0'),msg);document.querySelector('#pestanas .nav-link[data-v="v0"]').click();return}
+  fallo(msg);
+ }).catch(function(){fallo('No se pudo conectar. Revisa la conexión e inténtalo de nuevo.')});
+}
+// Qué puede hacer este gestor (columna "Puede" de la pestaña Gestores). Todos pueden rechazar. El servidor también lo comprueba.
+function puedeAutorizar(){return !D.puede||D.puede.autorizar}
+function puedeAprobar(){return !D.puede||D.puede.aprobar}
+function textoPuede(){if(!D.puede)return '';return D.puede.autorizar&&D.puede.aprobar?' (autorizas y apruebas)':D.puede.aprobar?' (apruebas)':' (autorizas)'}
+function pintarTodo(){
+ $('act').textContent=D.yo+textoPuede()+' · actualizado a las '+D.actualizado;
+ if(!SEC){SEC=true;['fs','fs0','fs4'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
+ ocultarPestanas();
+ pintarRevisar();pintarAprobar();pintar();pintarSaldo();pintarSalientes();
+}
+// Quien solo autoriza no ve "Por aprobar". Quien solo aprueba no ve "Por autorizar" ni ninguna solicitud en Pendiente
+// (el servidor ni se las envía), así que tampoco el filtro "Pendiente".
+function ocultarPestanas(){
+ var ver={v0:puedeAutorizar(),v4:puedeAprobar()};
+ var fe=$('fe');[].forEach.call(fe.options,function(o){if(o.value==='Pendiente')o.hidden=o.disabled=!puedeAutorizar();if(o.value==='')o.textContent=puedeAutorizar()?'Pendientes, autorizadas y aprobadas':'Autorizadas y aprobadas'});
+ if(fe.value==='Pendiente'&&!puedeAutorizar())fe.value='';
+ document.querySelectorAll('#pestanas .nav-link').forEach(function(b){if(b.dataset.v in ver)b.parentNode.hidden=!ver[b.dataset.v]});
+ var act=document.querySelector('#pestanas .nav-link.active');
+ if(act&&act.parentNode.hidden){var prim=[].filter.call(document.querySelectorAll('#pestanas .nav-link'),function(b){return !b.parentNode.hidden})[0];if(prim)prim.click()}
+}
+function boton(txt,cl,r,est){var b=el('button','btn '+cl,txt);b.onclick=function(){abrir(r,est)};return b}
+// Por autorizar: solicitudes pendientes (primer paso). Por aprobar: ya autorizadas (segundo paso).
+function pintarRevisar(){pintarCola('Pendiente','q0','fs0','c0','npr','No hay solicitudes pendientes de autorizar.')}
+function pintarAprobar(){pintarCola('Autorizado','q4','fs4','c4','npa','No hay solicitudes autorizadas pendientes de aprobar.')}
+function pintarCola(estado,iq,isec,ic,inum,txtVacio){
+ var q=sinTildes($(iq).value),sec=$(isec).value;
+ var todos=D.solicitudes.filter(function(r){return r.estado===estado});
+ $(inum).textContent=todos.length;
+ var f=todos.filter(function(r){return(!q||sinTildes(r.nombre).indexOf(q)>=0)&&(!sec||r.seccion===sec)}).sort(porFecha);
+ var c=$(ic);
+ if(!f.length){vacio(c,todos.length?'Nada con esos filtros.':txtVacio);return}
+ c.innerHTML='';var l=el('div','lista-sol');
+ f.forEach(function(r){
+  var card=el('div','card tarjeta-sol shadow-sm'+(r.obs?' border-danger-subtle':'')),b=el('div','card-body');
+  var top=el('div','d-flex justify-content-between align-items-start gap-2');top.appendChild(el('div','nombre',r.nombre));top.appendChild(pill(r.estado));b.appendChild(top);
+  b.appendChild(el('div','small text-body-secondary',diaSemana(r.iso)+r.dia+' · '+r.seccion+' · Saliente '+r.saliente+(r.iso&&r.iso<D.hoy?' · día ya pasado':'')));
+  var n=quedan(r.saliente);
+  // "Restantes" ya descuenta esta solicitud: se muestra sumándola, para que no parezca que no le quedan días.
+  if(n!==null&&n!==''){var k=Number(String(n).replace(',','.'))+1;var p=el('div','small');p.appendChild(document.createTextNode(k===1?'Le queda ':'Le quedan '));p.appendChild(el('b','',k+(k===1?' día':' días')));p.appendChild(document.createTextNode(' de ese saliente (incluida esta solicitud).'));b.appendChild(p)}
+  if(r.obs)b.appendChild(el('div','alert alert-warning py-1 px-2 mb-0 small',r.obs));
+  var a=el('div','acciones');
+  if(estado==='Pendiente'){if(puedeAutorizar())a.appendChild(boton('Autorizar','btn-warning',r,'Autorizado'))}
+  else if(puedeAprobar(r))a.appendChild(boton('Aprobar','btn-success',r,'Aprobado'));
+  a.appendChild(boton('Rechazar','btn-outline-danger',r,'Rechazado'));
+  if(estado==='Pendiente'&&!puedeAutorizar())b.appendChild(el('div','small text-body-secondary','La autoriza otro gestor; tú puedes rechazarla.'));
+  else if(estado==='Autorizado'&&!puedeAprobar(r))b.appendChild(el('div','small text-body-secondary','La aprueba otro gestor; tú puedes rechazarla.'));
+  b.appendChild(a);card.appendChild(b);l.appendChild(card)});
+ c.appendChild(l);
+}
+function pintar(){
+ var q=sinTildes($('q').value),sec=$('fs').value,est=$('fe').value,tmp=$('ft').value;
+ var f=D.solicitudes.filter(function(r){
+  if(q&&sinTildes(r.nombre).indexOf(q)<0)return false;
+  if(sec&&r.seccion!==sec)return false;
+  if(est===''){if(r.estado==='Rechazado')return false}
+  else if(est!=='todos'&&r.estado!==est)return false;
+  if(tmp==='futuro'&&r.iso&&r.iso<D.hoy)return false;
+  return true}).sort(porFecha);
+ var c=$('c1');
+ if(!f.length){vacio(c,'No hay solicitudes con esos filtros.');return}
+ var t=tabla(['Día','Nombre','Estado','Sección',''],['','','','solo-ancho','']),mes='';
+ f.forEach(function(r){
+  var m=r.iso?r.iso.slice(0,7):'';
+  if(m!==mes){mes=m;var tr=el('tr','mes'),td=el('td','',r.iso?nombreMes(r.iso):'Sin fecha');td.colSpan=5;tr.appendChild(td);t.cuerpo.appendChild(tr)}
+  var tr2=el('tr');tr2.appendChild(el('td','',r.iso?r.iso.slice(8,10)+'/'+r.iso.slice(5,7):r.dia));
+  var tn=el('td');tn.appendChild(el('div','',r.nombre));if(r.obs)tn.appendChild(el('div','obs',r.obs));tr2.appendChild(tn);
+  var te=el('td');te.appendChild(pill(r.estado));tr2.appendChild(te);
+  tr2.appendChild(el('td','solo-ancho',r.seccion));
+  var tb=el('td','text-end'),b=el('button','btn btn-sm btn-outline-primary','Cambiar');b.onclick=function(){abrir(r,null)};tb.appendChild(b);tr2.appendChild(tb);
+  t.cuerpo.appendChild(tr2)});
+ c.innerHTML='';c.appendChild(t.caja);
+}
+function pintarSaldo(){
+ var q=sinTildes($('q2').value);
+ var f=D.saldo.filter(function(r){return !q||sinTildes(r.nombre).indexOf(q)>=0});
+ var c=$('c2');
+ if(!f.length){vacio(c,'Sin resultados.');return}
+ var t=tabla(['Nombre','Gen.','Aprob.','Pend.','Disp.'],['','num','num','num','num']);
+ f.forEach(function(r){var tr=el('tr');tr.appendChild(el('td','',r.nombre));
+  [r.generados,r.aprobados,r.pendientes].forEach(function(v){tr.appendChild(el('td','num',v))});
+  var n=Number(String(r.disponibles).replace(',','.')),td=el('td','num');td.appendChild(el('span','badge '+(n>0?'text-bg-success':n<0?'text-bg-danger':'text-bg-secondary'),r.disponibles));tr.appendChild(td);
+  t.cuerpo.appendChild(tr)});
+ c.innerHTML='';c.appendChild(t.caja);
+}
+function pintarSalientes(){
+ var q=sinTildes($('q3').value),est=$('fe3').value;
+ var f=D.salientes.filter(function(s){
+  if(q&&sinTildes(s.nombre+' '+s.codigo).indexOf(q)<0)return false;
+  if(est==='')return s.estado!=='Anulado'&&Number(String(s.restantes).replace(',','.'))>0;
+  if(est!=='todos'&&s.estado!==est)return false;
+  return true}).sort(function(a,b){return a.nombre.localeCompare(b.nombre)||a.codigo.localeCompare(b.codigo)});
+ var c=$('c3');
+ if(!f.length){vacio(c,'Sin resultados.');return}
+ var t=tabla(['Código','Nombre','Generado','Quedan','Estado',''],['','','solo-ancho','num','','']);
+ f.forEach(function(s){var tr=el('tr');
+  tr.appendChild(el('td','',s.codigo));
+  var tn=el('td');tn.appendChild(el('div','',s.nombre));if(s.motivo)tn.appendChild(el('div','obs',s.motivo));tr.appendChild(tn);
+  tr.appendChild(el('td','solo-ancho',s.fecha));tr.appendChild(el('td','num',s.restantes+' de '+s.dias));
+  var te=el('td');te.appendChild(pill(s.estado));tr.appendChild(te);
+  var anul=s.estado==='Anulado',tb=el('td','text-end'),b=el('button','btn btn-sm '+(anul?'btn-outline-primary':'btn-outline-danger'),anul?'Reactivar':'Anular');
+  b.onclick=function(){abrirSaliente(s)};tb.appendChild(b);tr.appendChild(tb);
+  t.cuerpo.appendChild(tr)});
+ c.innerHTML='';c.appendChild(t.caja);
+}
+function colorBoton(est){return 'btn '+(est==='Rechazado'||est==='Anulado'?'btn-danger':est==='Aprobado'?'btn-success':'btn-primary')}
+// Pasos permitidos, según el estado y lo que puede hacer el gestor (el servidor también lo comprueba): Pendiente > Autorizado > Aprobado; Rechazar en cualquier paso; una rechazada se reabre en Pendiente.
+// Quien solo aprueba no puede reabrir (la dejaría en Pendiente).
+function pasos(r){var est=r.estado;return [est].concat(({Pendiente:['Autorizado','Rechazado'],Autorizado:['Aprobado','Rechazado'],Aprobado:['Rechazado'],Rechazado:['Pendiente']}[est]||[]).filter(function(x){return x==='Autorizado'||x==='Pendiente'?puedeAutorizar():x==='Aprobado'?puedeAprobar(r):true}))}
+function abrir(r,est){
+ ACC={tipo:'sol',r:r};
+ $('dt').textContent=est?({Autorizado:'Autorizar',Aprobado:'Aprobar',Rechazado:'Rechazar'}[est]||est)+' solicitud':'Cambiar solicitud';
+ $('dd').textContent=r.nombre+' · '+r.dia+' · '+r.seccion+' · Saliente '+r.saliente+' · ahora: '+r.estado;
+ var s=$('dse');s.innerHTML='';pasos(r).forEach(function(x){var o=el('option','',x);o.value=x;s.appendChild(o)});s.value=est||r.estado;
+ s.onchange=function(){$('dsi').className=colorBoton(s.value)};
+ $('dsl').hidden=!!est;$('dol').hidden=false;$('dob').value=r.obs||'';
+ $('dsi').className=colorBoton(est||r.estado);
+ $('velo').hidden=false;$('dob').focus();
+}
+function abrirSaliente(s){
+ var anular=s.estado!=='Anulado';
+ ACC={tipo:'sal',s:s,estado:anular?'Anulado':'Activo'};
+ $('dt').textContent=(anular?'Anular ':'Reactivar ')+s.codigo;
+ $('dd').textContent=s.nombre+' · generado el '+s.fecha+' · '+s.dias+' día(s)'+(anular?'. Sus solicitudes pendientes se rechazarán solas y se avisará a la persona.':'. Las solicitudes que se rechazaron al anularlo seguirán rechazadas.');
+ $('dsl').hidden=true;$('dol').hidden=true;$('dsi').className=colorBoton(anular?'Anulado':'');
+ $('velo').hidden=false;$('dsi').focus();
+}
+function cerrar(){$('velo').hidden=true;ACC=null}
+function confirmar(){
+ if(!ACC||OCUPADO)return;OCUPADO=true;$('dsi').disabled=true;$('dsi').textContent='Guardando…';
+ var fin=function(res){OCUPADO=false;$('dsi').disabled=false;$('dsi').textContent='Confirmar';cerrar();avisar(res.mensaje,!res.ok);cargar()};
+ var mal=function(e){OCUPADO=false;$('dsi').disabled=false;$('dsi').textContent='Confirmar';avisar('No se pudo guardar: '+(e.message||e),true)};
+ if(ACC.tipo==='sol'){var r=ACC.r;llamarApi({accion:'estado',clave:K,p:{hoja:r.hoja,fila:r.fila,id:r.id,antes:r.estado,estado:$('dse').value,obs:$('dob').value}},fin,mal)}
+ else{var s=ACC.s;llamarApi({accion:'saliente',clave:K,p:{fila:s.fila,codigo:s.codigo,antes:s.estado,estado:ACC.estado}},fin,mal)}
+}
+$('dno').onclick=cerrar;$('dx').onclick=cerrar;$('dsi').onclick=confirmar;
+$('velo').addEventListener('click',function(e){if(e.target===$('velo'))cerrar()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')cerrar()});
+$('recargar').onclick=cargar;
+document.querySelectorAll('#pestanas .nav-link').forEach(function(b){b.addEventListener('click',function(){
+ document.querySelectorAll('#pestanas .nav-link').forEach(function(x){x.classList.toggle('active',x===b)});
+ document.querySelectorAll('.vista').forEach(function(v){v.hidden=v.id!==b.dataset.v})})});
+['q0','fs0'].forEach(function(i){$(i).oninput=function(){if(D)pintarRevisar()}});
+['q4','fs4'].forEach(function(i){$(i).oninput=function(){if(D)pintarAprobar()}});
+['q','fs','fe','ft'].forEach(function(i){$(i).oninput=function(){if(D)pintar()}});
+$('q2').oninput=function(){if(D)pintarSaldo()};
+['q3','fe3'].forEach(function(i){$(i).oninput=function(){if(D)pintarSalientes()}});
+// Si este gestor ya abrió la web en este navegador, se enseña al momento lo último que vio (bloqueado) y se actualiza.
+if(!K)cargar();
+else huella(K).then(function(h){HUELLA=h;var m=memoLeer(h);if(m){D=m;pintarTodo()}cargar()});
+</script>
+<div id="version" class="text-center text-muted small my-3" style="opacity:.6">Versión web 2/12/2026</div>
+<script>verVersion()</script>
+</body></html>
