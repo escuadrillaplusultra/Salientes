@@ -159,7 +159,7 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     ok(true, 'Sin conexión: avisa de que no se pudo confirmar');
     ok(!(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)), 'No se sale de la pantalla por los lados');
     await p.click('text=← Volver a mis salientes');
-    ok(/Saldo de cada persona/.test(await p.evaluate(() => document.body.innerText)), 'Volver: regresa a su página');
+    ok(/Saldo de cada persona/i.test(await p.evaluate(() => document.body.innerText)), 'Volver: regresa a su página');
     ok(errores.length === 0, 'Sin errores en la página' + (errores.length ? ' -> ' + errores.join(' | ') : ''));
     await ctx.close();
   }
