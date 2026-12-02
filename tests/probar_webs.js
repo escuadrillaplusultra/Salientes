@@ -187,6 +187,25 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     await r.ctx.close();
   }
 
+  // Instalable en el móvil: manifiesto válido cuyo inicio es el enlace personal (con la clave)
+  for (const [pag, datos, nombre, letra] of [['index.html', DATOS('personal'), 'Personal', 'k'], ['gestores.html', DATOS('gestor_ambas'), 'Gestores', 'g']]) {
+    const r = await abrir(navegador, base, pag, CLAVE, datos, 'movil');
+    const cdp = await r.ctx.newCDPSession(r.p);
+    const man = await cdp.send('Page.getAppManifest');
+    let m = {}; try { m = JSON.parse(man.data || '{}'); } catch (e) { /* vacío */ }
+    const graves = (man.errors || []).filter(e => e.critical);
+    ok(!graves.length && m.display === 'standalone' && m.icons && m.icons.length === 2, nombre + ': manifiesto de instalación válido' + (graves.length ? ' -> ' + JSON.stringify(graves) : ''));
+    ok(String(m.start_url).endsWith(pag + '#' + letra + '=' + CLAVE), nombre + ': el icono abre el enlace con su clave');
+    ok(!!(man.manifest && String(man.manifest.startUrl).endsWith('#' + letra + '=' + CLAVE)), nombre + ': Chrome conserva la clave al instalar');
+    for (const ic of m.icons || []) {
+      const st = await r.p.evaluate(u => fetch(u).then(x => x.status + ' ' + x.headers.get('content-type')), ic.src);
+      ok(/^200 image\/png/.test(st), nombre + ': icono ' + ic.sizes + ' disponible');
+    }
+    ok(await r.p.evaluate(() => !!document.querySelector('link[rel=apple-touch-icon]') && !!document.querySelector('meta[name=apple-mobile-web-app-capable]')), nombre + ': preparada también para iPhone');
+    ok(r.errores.length === 0, nombre + ': sin errores en la página');
+    await r.ctx.close();
+  }
+
   await navegador.close(); servidor.close();
   console.log('\n' + (fallos ? fallos + ' FALLO(S) de ' + total + ':\n - ' + lista.join('\n - ') : 'TODAS LAS PRUEBAS DE LAS WEBS OK (' + total + ')'));
   process.exit(fallos ? 1 : 0);
