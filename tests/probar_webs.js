@@ -170,6 +170,23 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     await r.ctx.close();
   }
 
+  // Versión al pie de las dos webs (web y servidor)
+  for (const [pag, datos, nombre] of [['index.html', DATOS('personal'), 'Personal'], ['gestores.html', DATOS('gestor_ambas'), 'Gestores']]) {
+    for (const ancho of ['movil', 'ordenador']) {
+      const r = await abrir(navegador, base, pag, CLAVE, Object.assign({}, datos, { version: '10 (2/12/2026)' }), ancho);
+      const pie = await r.p.locator('#version').innerText();
+      ok(/Versión web .+ · servidor 10 \(2\/12\/2026\)/.test(pie), nombre + ' (' + ancho + '): versión de la web y del servidor al pie');
+      ok(r.errores.length === 0 && !r.scrollLateral, nombre + ' (' + ancho + '): sin errores ni scroll lateral con el pie');
+      await r.p.screenshot({ path: path.join(CAPTURAS, 'Version_' + nombre + '_' + ancho + '.png'), fullPage: true });
+      await r.ctx.close();
+    }
+  }
+  {
+    const r = await abrir(navegador, base, 'index.html', CLAVE, DATOS('personal'), 'movil');
+    ok(/^Versión web [^·]+$/.test((await r.p.locator('#version').innerText()).trim()), 'Con un servidor antiguo (sin versión) solo sale la de la web');
+    await r.ctx.close();
+  }
+
   await navegador.close(); servidor.close();
   console.log('\n' + (fallos ? fallos + ' FALLO(S) de ' + total + ':\n - ' + lista.join('\n - ') : 'TODAS LAS PRUEBAS DE LAS WEBS OK (' + total + ')'));
   process.exit(fallos ? 1 : 0);
