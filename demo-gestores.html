@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <script>
 // Los datos se piden nada más abrir, sin esperar a que cargue el diseño.
-var VERSION_WEB='2/12/2026';
+var VERSION_WEB='3/12/2026';
 var VSRV='';function verVersion(r){try{if(r&&r.version)VSRV=String(r.version);var v=document.getElementById('version');if(v)v.textContent='Versión web '+VERSION_WEB+(VSRV?' · servidor '+VSRV:'')}catch(e){}}
 var API='https://script.google.com/macros/s/AKfycbzjyncu66LTYsWSUendF1XraUZ4619lJyGHaRH3suSt1P5mk7BIcwrnSxKHAGsxXt1v5A/exec';
 function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
@@ -203,7 +203,7 @@ function bloquear(si){var z=document.getElementById(ZONA);z.classList.toggle('bl
 function llamarApi(cuerpo,ok,mal){fetch(API,{method:'POST',body:JSON.stringify(cuerpo)}).then(function(r){return r.json()}).then(function(r){if(r&&r.ok)ok(r.datos);else mal(new Error(r&&r.error||'Error desconocido'))}).catch(function(){mal(new Error('No se pudo conectar. Revisa la conexión e inténtalo de nuevo.'))})}
 (function(){var root=document.documentElement;function tema(){root.setAttribute('data-bs-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}tema();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)})();
 
-var K=CLAVE,D=null,ACC=null,OCUPADO=false,SEC=false;
+var K=CLAVE,D=null,ACC=null,OCUPADO=false,SEC=false,GUARDANDO=0;
 function $(i){return document.getElementById(i)}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e}
 function sinTildes(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
@@ -217,10 +217,12 @@ function tabla(cab,clases){var w=el('div','card shadow-sm'),r=el('div','table-re
  cab.forEach(function(x,i){tr.appendChild(el('th',clases&&clases[i]||'',x))});th.appendChild(tr);t.appendChild(th);var tb=el('tbody');t.appendChild(tb);r.appendChild(t);w.appendChild(r);return {caja:w,cuerpo:tb}}
 function quedan(cod){var c=String(cod||'').split(' ')[0];for(var i=0;i<D.salientes.length;i++)if(D.salientes[i].codigo===c)return D.salientes[i].restantes;return null}
 
-function cargar(){
+function cargar(callado){
  if(!K){$('act').textContent='Sin acceso';vacio($('c0'),'Este enlace de gestor no es válido. Pide al responsable uno nuevo.');return}
  // La primera petición ya salió al abrir la página (PEDIDO); las siguientes (Actualizar, tras un cambio) se hacen aquí.
  var p=PEDIDO||fetch(API,{method:'POST',body:JSON.stringify({accion:'datos',clave:K})}).then(function(r){return r.json()});PEDIDO=null;
+ // Tras guardar un cambio: se traen los datos al día por detrás, sin bloquear la pantalla (si falla, no pasa nada).
+ if(callado&&D){p.then(function(r){verVersion(r);if(r&&r.ok&&GUARDANDO===0){D=r.datos;memoGuardar(HUELLA,D);pintarTodo()}}).catch(function(){});return}
  $('recargar').disabled=true;
  if(D){bloquear(true);franja('carga','Actualizando datos… espera un momento')}else $('act').textContent='Cargando…';
  var fallo=function(msg){bloquear(false);$('recargar').disabled=false;
@@ -300,7 +302,7 @@ function pintar(){
   if(m!==mes){mes=m;var tr=el('tr','mes'),td=el('td','',r.iso?nombreMes(r.iso):'Sin fecha');td.colSpan=5;tr.appendChild(td);t.cuerpo.appendChild(tr)}
   var tr2=el('tr');tr2.appendChild(el('td','',r.iso?r.iso.slice(8,10)+'/'+r.iso.slice(5,7):r.dia));
   var tn=el('td');tn.appendChild(el('div','',r.nombre));if(r.obs)tn.appendChild(el('div','obs',r.obs));tr2.appendChild(tn);
-  var te=el('td');te.appendChild(pill(r.estado));tr2.appendChild(te);
+  var te=el('td');te.appendChild(pill(r.estado));if(r.guardando)te.appendChild(el('div','small text-body-secondary','Guardando…'));tr2.appendChild(te);
   tr2.appendChild(el('td','solo-ancho',r.seccion));
   var tb=el('td','text-end'),b=el('button','btn btn-sm btn-outline-primary','Cambiar');b.onclick=function(){abrir(r,null)};tb.appendChild(b);tr2.appendChild(tb);
   t.cuerpo.appendChild(tr2)});
@@ -343,6 +345,7 @@ function colorBoton(est){return 'btn '+(est==='Rechazado'||est==='Anulado'?'btn-
 // Quien solo aprueba no puede reabrir (la dejaría en Pendiente).
 function pasos(r){var est=r.estado;return [est].concat(({Pendiente:['Autorizado','Rechazado'],Autorizado:['Aprobado','Rechazado'],Aprobado:['Rechazado'],Rechazado:['Pendiente']}[est]||[]).filter(function(x){return x==='Autorizado'||x==='Pendiente'?puedeAutorizar():x==='Aprobado'?puedeAprobar(r):true}))}
 function abrir(r,est){
+ if(r.guardando){avisar('Espera un momento: aún se está guardando el cambio anterior de esta solicitud.');return}
  ACC={tipo:'sol',r:r};
  $('dt').textContent=est?({Autorizado:'Autorizar',Aprobado:'Aprobar',Rechazado:'Rechazar'}[est]||est)+' solicitud':'Cambiar solicitud';
  $('dd').textContent=r.nombre+' · '+r.dia+' · '+r.seccion+' · Saliente '+r.saliente+' · ahora: '+r.estado;
@@ -362,16 +365,28 @@ function abrirSaliente(s){
 }
 function cerrar(){$('velo').hidden=true;ACC=null}
 function confirmar(){
- if(!ACC||OCUPADO)return;OCUPADO=true;$('dsi').disabled=true;$('dsi').textContent='Guardando…';
+ if(!ACC)return;
+ if(ACC.tipo==='sol'){
+  // La solicitud cambia en pantalla al momento y se guarda por detrás: se pueden tramitar varias seguidas sin esperar.
+  // Si el servidor dice que no (otro gestor la cambió, no quedan días...) o no hay conexión, vuelve a como estaba y se avisa.
+  var r=ACC.r,nuevo=$('dse').value,obs=$('dob').value,prev={estado:r.estado,obs:r.obs};
+  var cuerpo={accion:'estado',clave:K,p:{hoja:r.hoja,fila:r.fila,id:r.id,antes:prev.estado,estado:nuevo,obs:obs}};
+  var deshacer=function(){r.estado=prev.estado;r.obs=prev.obs};
+  var hecho=function(){r.guardando=false;GUARDANDO--;pintarTodo();if(GUARDANDO===0)cargar(true)};
+  r.estado=nuevo;r.obs=obs.trim();r.guardando=true;GUARDANDO++;cerrar();pintarTodo();
+  avisar('Guardando: '+r.nombre+', '+r.dia+' → '+nuevo);
+  llamarApi(cuerpo,function(res){if(!res.ok)deshacer();hecho();avisar(res.mensaje,!res.ok)},
+   function(e){deshacer();hecho();avisar('No se ha guardado ('+r.nombre+', '+r.dia+'): '+(e.message||e)+' Sigue como estaba.',true)});
+  return}
+ if(OCUPADO)return;OCUPADO=true;$('dsi').disabled=true;$('dsi').textContent='Guardando…';
  var fin=function(res){OCUPADO=false;$('dsi').disabled=false;$('dsi').textContent='Confirmar';cerrar();avisar(res.mensaje,!res.ok);cargar()};
  var mal=function(e){OCUPADO=false;$('dsi').disabled=false;$('dsi').textContent='Confirmar';avisar('No se pudo guardar: '+(e.message||e),true)};
- if(ACC.tipo==='sol'){var r=ACC.r;llamarApi({accion:'estado',clave:K,p:{hoja:r.hoja,fila:r.fila,id:r.id,antes:r.estado,estado:$('dse').value,obs:$('dob').value}},fin,mal)}
- else{var s=ACC.s;llamarApi({accion:'saliente',clave:K,p:{fila:s.fila,codigo:s.codigo,antes:s.estado,estado:ACC.estado}},fin,mal)}
+ var s=ACC.s;llamarApi({accion:'saliente',clave:K,p:{fila:s.fila,codigo:s.codigo,antes:s.estado,estado:ACC.estado}},fin,mal);
 }
 $('dno').onclick=cerrar;$('dx').onclick=cerrar;$('dsi').onclick=confirmar;
 $('velo').addEventListener('click',function(e){if(e.target===$('velo'))cerrar()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')cerrar()});
-$('recargar').onclick=cargar;
+$('recargar').onclick=function(){cargar()};
 document.querySelectorAll('#pestanas .nav-link').forEach(function(b){b.addEventListener('click',function(){
  document.querySelectorAll('#pestanas .nav-link').forEach(function(x){x.classList.toggle('active',x===b)});
  document.querySelectorAll('.vista').forEach(function(v){v.hidden=v.id!==b.dataset.v})})});

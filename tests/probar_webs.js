@@ -206,6 +206,43 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     await r.ctx.close();
   }
 
+  // Autorizar/aprobar: la pantalla cambia al momento y se guarda por detrás; si el servidor dice que no, vuelve atrás
+  console.log('\n=== Cambio de estado al instante ===');
+  for (const [caso, respuesta] of [['ok', { ok: true, datos: { ok: true, mensaje: 'Guardado.' } }], ['no', { ok: true, datos: { ok: false, mensaje: 'Otro gestor la ha cambiado a "Rechazado" mientras tanto. Pulsa Actualizar.' } }], ['caida', null]]) {
+    const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage(); const errores = []; const pedidos = []; let guardado = null;
+    p.on('pageerror', e => errores.push(e.message));
+    await p.route('https://script.google.com/**', async r => {
+      const q = JSON.parse(r.request().postData() || '{}'); pedidos.push(q.accion);
+      if (q.accion !== 'estado') {
+        const d = DATOS('gestor_ambas'); // como el servidor de verdad: tras guardar, la hoja ya tiene el cambio
+        if (guardado) d.datos.solicitudes.forEach(x => { if (x.id === guardado.id) x.estado = guardado.estado; });
+        return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
+      }
+      await new Promise(f => setTimeout(f, 2500)); // el servidor tarda
+      if (respuesta && respuesta.datos.ok) guardado = q.p;
+      if (!respuesta) return r.abort('internetdisconnected');
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(respuesta) });
+    });
+    await p.goto(base + '/gestores.html#g=' + CLAVE); await p.waitForFunction(() => /Por autorizar \d+/.test(document.body.innerText) && !/Cargando/.test(document.body.innerText));
+    const n = async () => Number(await p.locator('#npr').innerText());
+    const antes = await n();
+    await p.locator('button:text-is("Autorizar") >> visible=true').first().click();
+    const t0 = Date.now(); await p.click('#dsi');
+    await p.waitForFunction(k => Number(document.getElementById('npr').textContent) === k - 1, antes, { timeout: 1000 }).catch(() => {});
+    const ms = Date.now() - t0, ya = await n();
+    ok(ya === antes - 1 && ms < 1000, 'Al instante (' + caso + '): la solicitud sale de "Por autorizar" sin esperar al servidor (' + ms + ' ms)');
+    ok(await p.evaluate(() => !document.getElementById('zona').inert && document.getElementById('velo').hidden), 'Al instante (' + caso + '): la pantalla no se bloquea y se puede seguir');
+    if (caso === 'ok') await p.screenshot({ path: path.join(CAPTURAS, 'Cambio_al_instante_movil.png') });
+    await p.waitForTimeout(3200);
+    const fin = await n(), aviso = await p.locator('#avisot').innerText();
+    if (caso === 'ok') ok(fin === antes - 1 && pedidos.filter(x => x === 'datos').length >= 2 && !/Actualizando/.test(await p.evaluate(() => document.body.innerText)), 'Al instante (ok): se queda así y los datos se ponen al día por detrás');
+    else ok(fin === antes && (caso === 'no' ? /Otro gestor/.test(aviso) : /Sigue como estaba/.test(aviso)), 'Al instante (' + caso + '): vuelve a como estaba y avisa (' + aviso.slice(0, 60) + ')');
+    if (caso === 'no') await p.screenshot({ path: path.join(CAPTURAS, 'Cambio_rechazado_por_servidor_movil.png') });
+    ok(errores.length === 0, 'Al instante (' + caso + '): sin errores' + (errores.length ? ' -> ' + errores.join(' | ') : ''));
+    await ctx.close();
+  }
+
   // DEMO con datos inventados: al día con las páginas reales, sin llamadas a Google y con los botones funcionando
   console.log('\n=== Demo ===');
   ok(require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'hacer_demo.js'), '--comprobar']).status === 0, 'La demo está al día con las páginas reales (si no: node tests/hacer_demo.js)');
