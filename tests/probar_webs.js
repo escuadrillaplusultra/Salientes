@@ -243,6 +243,71 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     await ctx.close();
   }
 
+  // Calendario e informes (v15)
+  console.log('\n=== Calendario e informes ===');
+  for (const ancho of ['movil', 'ordenador']) {
+    const r = await abrir(navegador, base, 'gestores.html', CLAVE, DATOS('gestor_ambas'), ancho);
+    const p = r.p;
+    await p.click('#pestanas .nav-link[data-v="v5"]');
+    const cal = await p.evaluate(() => ({
+      mes: document.getElementById('calMes').textContent,
+      celdas: document.querySelectorAll('#cal .d').length,
+      fest: [...document.querySelectorAll('#cal .d.fest')].map(x => x.dataset.iso),
+      hoy: (document.querySelector('#cal .d.hoy') || {}).dataset
+    }));
+    ok(cal.mes === 'Diciembre 2026' && cal.celdas % 7 === 0 && cal.celdas >= 28, 'Calendario (' + ancho + '): mes actual en semanas completas (' + cal.celdas + ' días)');
+    ok(cal.fest.indexOf('2026-12-08') > -1 && cal.fest.indexOf('2026-12-25') > -1, 'Calendario (' + ancho + '): marca los festivos');
+    const d = DATOS('gestor_ambas').datos;
+    const unDia = d.solicitudes.find(x => x.estado === 'Aprobado' && x.iso.slice(0, 7) === '2026-12');
+    await p.click('#cal .d[data-iso="' + unDia.iso + '"]');
+    const det = await p.locator('#calDia').innerText();
+    ok(det.indexOf(unDia.nombre) > -1 && /libra/.test(det), 'Calendario (' + ancho + '): al pulsar un día dice quién libra por sección');
+    await p.click('#cal .d[data-iso="2026-12-08"]');
+    ok(/Festivo: Inmaculada/.test(await p.locator('#calDia').innerText()), 'Calendario (' + ancho + '): el detalle dice que es festivo');
+    const rech = d.solicitudes.find(x => x.estado === 'Rechazado' && x.iso.slice(0, 7) === '2026-12');
+    if (rech) { await p.click('#cal .d[data-iso="' + rech.iso + '"]'); const t = await p.locator('#calDia').innerText(); ok(!d.solicitudes.filter(x => x.iso === rech.iso && x.estado !== 'Rechazado').length ? t.indexOf(rech.nombre) === -1 : true, 'Calendario (' + ancho + '): las rechazadas no salen'); }
+    await p.click('#cal .d[data-iso="' + unDia.iso + '"]');
+    ok(!(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)), 'Calendario (' + ancho + '): no se sale por los lados');
+    await p.screenshot({ path: path.join(CAPTURAS, 'Calendario_' + ancho + '.png'), fullPage: true });
+    await p.click('#calSig'); ok(await p.locator('#calMes').innerText() === 'Enero 2027', 'Calendario (' + ancho + '): pasa de mes');
+    await p.click('#calAnt'); await p.click('#calAnt'); ok(await p.locator('#calMes').innerText() === 'Noviembre 2026', 'Calendario (' + ancho + '): vuelve atrás');
+    // Informes
+    await p.click('#pestanas .nav-link[data-v="v6"]');
+    const inf = await p.locator('#informe').innerText();
+    ok(/Saldo a hoy/.test(inf) && /Días disfrutados/.test(inf) && inf.indexOf('ANA') > -1, 'Informes (' + ancho + '): saldo y días disfrutados');
+    await p.selectOption('#inSec', '2ª sección');
+    const inf2 = await p.locator('#informe').innerText();
+    ok(inf2.indexOf('FRAN') > -1 && inf2.indexOf('ANA') === -1, 'Informes (' + ancho + '): filtra por sección');
+    ok((await p.locator('#inPer option').allInnerTexts()).join('|') === 'Todas|FRAN|HUGO', 'Informes (' + ancho + '): la lista de personas es la de la sección');
+    await p.selectOption('#inSec', '');
+    await p.screenshot({ path: path.join(CAPTURAS, 'Informes_' + ancho + '.png'), fullPage: true });
+    const [descarga] = await Promise.all([p.waitForEvent('download'), p.click('#inExcel')]);
+    const destino = path.join(CAPTURAS, 'informe_' + ancho + '.xlsx');
+    await descarga.saveAs(destino);
+    ok(/\.xlsx$/.test(descarga.suggestedFilename()) && fs.statSync(destino).size > 1000, 'Informes (' + ancho + '): descarga el Excel ' + descarga.suggestedFilename());
+    // Imprimir/PDF: solo se ve el informe
+    await p.emulateMedia({ media: 'print' });
+    const imp = await p.evaluate(() => ({ cab: getComputedStyle(document.querySelector('.cabecera')).display, nav: getComputedStyle(document.querySelector('.barra')).display, tit: getComputedStyle(document.querySelector('#informe .solo-imp')).display }));
+    ok(imp.cab === 'none' && imp.nav === 'none' && imp.tit !== 'none', 'Informes (' + ancho + '): al imprimir solo sale el informe, con título');
+    if (ancho === 'ordenador') await p.pdf({ path: path.join(CAPTURAS, 'informe.pdf'), format: 'A4', margin: { top: '15mm', bottom: '15mm', left: '12mm', right: '12mm' } });
+    await p.emulateMedia({ media: 'screen' });
+    ok(r.errores.length === 0, 'Calendario e informes (' + ancho + '): sin errores' + (r.errores.length ? ' -> ' + r.errores.join(' | ') : ''));
+    await r.ctx.close();
+  }
+  {
+    const r = await abrir(navegador, base, 'index.html', CLAVE, DATOS('personal'), 'movil');
+    ok(/ni festivos\. Próximos festivos: 08\/12 Inmaculada/.test(r.texto), 'Personal: avisa de los próximos festivos bajo "Pedir un saliente"');
+    await r.p.screenshot({ path: path.join(CAPTURAS, 'Personal_festivos_movil.png') });
+    await r.ctx.close();
+    const r2 = await abrir(navegador, base, 'index.html', CLAVE, (() => { const x = DATOS('personal'); delete x.datos.festivos; return x; })(), 'movil');
+    ok(!/festivos/.test(r2.texto) && r2.errores.length === 0, 'Personal: con un servidor antiguo (sin festivos) no sale nada y no falla');
+    await r2.ctx.close();
+    const r3 = await abrir(navegador, base, 'gestores.html', CLAVE, (() => { const x = DATOS('gestor_ambas'); delete x.datos.festivos; x.datos.saldo.forEach(s => delete s.seccion); return x; })(), 'movil');
+    await r3.p.click('#pestanas .nav-link[data-v="v5"]'); await r3.p.click('#pestanas .nav-link[data-v="v6"]');
+    ok(r3.errores.length === 0, 'Gestores: con un servidor antiguo (sin festivos ni secciones) calendario e informes no fallan');
+    await r3.ctx.close();
+  }
+
   // DEMO con datos inventados: al día con las páginas reales, sin llamadas a Google y con los botones funcionando
   console.log('\n=== Demo ===');
   ok(require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'hacer_demo.js'), '--comprobar']).status === 0, 'La demo está al día con las páginas reales (si no: node tests/hacer_demo.js)');

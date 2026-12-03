@@ -98,6 +98,20 @@
   ],
   "cabo": null,
   "hoy": "2026-12-01",
-  "actualizado": "01/12/2026 21:14"
+  "actualizado": "01/12/2026 21:14",
+  "festivos": [
+   {
+    "iso": "2026-12-08",
+    "nombre": "Inmaculada Concepción"
+   },
+   {
+    "iso": "2026-12-25",
+    "nombre": "Natividad del Señor"
+   },
+   {
+    "iso": "2027-01-01",
+    "nombre": "Año Nuevo"
+   }
+  ]
  }
 }

@@ -83,6 +83,9 @@
     return { generados: String(gen), aprobados: String(apr), pendientes: String(pen), disponibles: String(gen - apr - pen) };
   }
   function filaSaldo(g) { var s = saldo(g[0]); s.nombre = g[0]; return s; }
+  function filaSaldoSec(g) { var s = saldo(g[0]); return { nombre: g[0], seccion: SECC[g[1]], generados: s.generados, aprobados: s.aprobados, pendientes: s.pendientes, disponibles: s.disponibles }; }
+  var FESTIVOS = [['2026-12-08', 'Inmaculada Concepción'], ['2026-12-25', 'Natividad del Señor'], ['2027-01-01', 'Año Nuevo'], ['2027-01-06', 'Epifanía del Señor'], ['2027-03-19', 'San José'], ['2027-03-25', 'Jueves Santo'], ['2027-03-26', 'Viernes Santo'], ['2027-05-01', 'Fiesta del Trabajo'], ['2027-08-16', 'Lunes siguiente a la Asunción'], ['2027-10-12', 'Fiesta Nacional de España'], ['2027-11-01', 'Todos los Santos'], ['2027-12-06', 'Día de la Constitución'], ['2027-12-08', 'Inmaculada Concepción'], ['2027-12-25', 'Natividad del Señor']].map(function (f) { return { iso: f[0], nombre: f[1] }; });
+  function proximosFestivos() { var h = iso(hoy0()), fin = iso(new Date(hoy0().getTime() + 120 * DIA)); return FESTIVOS.filter(function (f) { return f.iso >= h && f.iso <= fin; }).slice(0, 4); }
   function ahora() { var d = new Date(); return es(d) + ' ' + dos(d.getHours()) + ':' + dos(d.getMinutes()); }
   function persona(nom) { return GENTE.find(function (g) { return g[0] === nom; }); }
   var porDiaDesc = function (a, b) { return a.dia < b.dia ? 1 : a.dia > b.dia ? -1 : 0; };
@@ -109,7 +112,7 @@
       salientes: BD.sal.filter(function (x) { return x.nombre === YO && x.estado === 'Activo' && x.dias - usados(x.codigo) > 0; }).map(function (x) {
         return { codigo: x.codigo, fecha: es(deIso(x.fecha)), motivo: x.motivo, dias: String(x.dias), quedan: String(x.dias - usados(x.codigo)) };
       }),
-      cabo: cabo, hoy: iso(hoy0()), actualizado: ahora()
+      cabo: cabo, festivos: proximosFestivos(), hoy: iso(hoy0()), actualizado: ahora()
     };
   }
 
@@ -119,12 +122,12 @@
       solicitudes: BD.sol.slice().sort(porDiaDesc).map(function (x) {
         return { hoja: 'Disfrute ' + x.seccion, seccion: x.seccion, fila: Number(x.id), id: x.id, nombre: x.nombre, dia: es(deIso(x.dia)), iso: x.dia, saliente: x.saliente, estado: x.estado, obs: x.obs };
       }),
-      saldo: GENTE.map(filaSaldo),
+      saldo: GENTE.map(filaSaldoSec),
       salientes: BD.sal.slice().reverse().map(function (x) {
         return { fila: x.fila, codigo: x.codigo, nombre: x.nombre, fecha: es(deIso(x.fecha)), iso: x.fecha, motivo: x.motivo, dias: String(x.dias),
           restantes: String(x.estado === 'Activo' ? Math.max(0, x.dias - usados(x.codigo)) : 0), seccion: x.seccion, estado: x.estado };
       }),
-      secciones: SECC.slice(), estados: ESTADOS.slice(), hoy: iso(hoy0()), actualizado: ahora()
+      secciones: SECC.slice(), estados: ESTADOS.slice(), festivos: FESTIVOS, hoy: iso(hoy0()), actualizado: ahora()
     };
   }
 
