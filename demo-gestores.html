@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <script>
 // Los datos se piden nada más abrir, sin esperar a que cargue el diseño.
-var VERSION_WEB='3/12/2026';
+var VERSION_WEB='3/12/2026 · 2';
 var VSRV='';function verVersion(r){try{if(r&&r.version)VSRV=String(r.version);var v=document.getElementById('version');if(v)v.textContent='Versión web '+VERSION_WEB+(VSRV?' · servidor '+VSRV:'')}catch(e){}}
 var API='https://script.google.com/macros/s/AKfycbzjyncu66LTYsWSUendF1XraUZ4619lJyGHaRH3suSt1P5mk7BIcwrnSxKHAGsxXt1v5A/exec';
 function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
@@ -95,6 +95,46 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
 .vacio{padding:2rem 1rem;text-align:center;color:var(--bs-secondary-color)}
 .obs{font-size:.8rem;color:var(--bs-secondary-color)}
 
+/* Calendario */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal .cab{font-size:.72rem;font-weight:600;text-transform:uppercase;color:var(--bs-secondary-color);text-align:center;padding:.4rem 0;border-bottom:1px solid var(--bs-border-color)}
+.cal .d{min-height:92px;border:0;border-right:1px solid var(--bs-border-color);border-bottom:1px solid var(--bs-border-color);padding:4px;cursor:pointer;display:flex;flex-direction:column;gap:2px;background:none;text-align:left;color:inherit;font:inherit;min-width:0}
+.cal .d:nth-child(7n+7){border-right:0}
+.cal .d.fuera{opacity:.35}
+.cal .d.finde{background:var(--bs-tertiary-bg)}
+.cal .d.fest{background:#fde8e6}
+[data-bs-theme="dark"] .cal .d.fest{background:#3a1d1b}
+.cal .d.sel{outline:2px solid var(--azul-texto);outline-offset:-2px}
+.cal .num{font-weight:700;font-size:.85rem;text-align:left}
+.cal .d.hoy .num{background:#0B1087;color:#fff;border-radius:999px;padding:0 .4rem;align-self:flex-start}
+[data-bs-theme="dark"] .cal .d.hoy .num{background:#3b45c9}
+.cal .fnom{font-size:.68rem;color:#b42318;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-bs-theme="dark"] .cal .fnom{color:#fca5a5}
+.cal .chip{font-size:.7rem;border-radius:4px;padding:0 4px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+.cal .nom{font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.cal .nom::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;background:var(--c)}
+.cal .nom.pend{opacity:.65;font-style:italic}
+.punto{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.solo-movil{display:none}
+.solo-imp{display:none}
+@container (max-width:600px){
+ .cal .d{min-height:64px;padding:3px 2px}
+ .cal .nom,.cal .fnom{display:none}
+ .solo-movil{display:block}
+ .cal .chip{font-size:.66rem;padding:0 2px;text-align:center}
+}
+@media print{
+ .cabecera,.barra,.franja,#franja-demo,#version,.aviso,.no-imp,.vista:not(#v6){display:none!important}
+ .dato.dest{background:none!important;color:#000!important}.dato.dest .etq{color:#555!important}
+ #v6{display:block!important}
+ .solo-imp{display:block!important}
+ .card{box-shadow:none!important;border:0!important}
+ .table-responsive{overflow:visible!important}
+ body,.tel{background:#fff!important;color:#000!important;min-height:0}
+ .contenedor{max-width:none;padding:0}
+ h2{break-after:avoid}
+ tr{break-inside:avoid}
+}
 /* Carga: franja de aviso y bloqueo mientras llegan los datos */
 .franja{position:sticky;top:0;z-index:1040;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.6rem;padding:.75rem 1rem;font-weight:600;color:#fff;background:#0B1087;box-shadow:0 2px 10px rgba(0,0,0,.25);text-align:center}
 .franja.ok{background:#1E6B3A}.franja.mal{background:#b42318}
@@ -123,6 +163,8 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
     <li class="nav-item"><button class="nav-link" data-v="v1">Solicitudes</button></li>
     <li class="nav-item"><button class="nav-link" data-v="v2">Saldo</button></li>
     <li class="nav-item"><button class="nav-link" data-v="v3">Salientes</button></li>
+    <li class="nav-item"><button class="nav-link" data-v="v5">Calendario</button></li>
+    <li class="nav-item"><button class="nav-link" data-v="v6">Informes</button></li>
    </ul>
   </div>
  </div>
@@ -165,6 +207,37 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
     <div class="col-12 col-sm-5"><select class="form-select" id="fe3" aria-label="Estado"><option value="">Solo con días restantes</option><option value="Activo">Todos los activos</option><option value="Anulado">Anulados</option><option value="todos">Todos</option></select></div>
    </div>
    <div id="c3"></div>
+  </section>
+
+  <section id="v5" class="vista" hidden>
+   <div class="row g-2 mb-3 align-items-center">
+    <div class="col-12 col-md-5 d-flex align-items-center gap-2">
+     <button class="btn btn-outline-primary" id="calAnt" aria-label="Mes anterior">‹</button>
+     <div class="fw-bold flex-grow-1 text-center fs-5" id="calMes"></div>
+     <button class="btn btn-outline-primary" id="calSig" aria-label="Mes siguiente">›</button>
+    </div>
+    <div class="col-7 col-md-4"><select class="form-select" id="calSec" aria-label="Sección"><option value="">Todas las secciones</option></select></div>
+    <div class="col-5 col-md-3"><select class="form-select" id="calEst" aria-label="Qué se ve"><option value="">Todos</option><option value="Aprobado">Solo aprobados</option></select></div>
+   </div>
+   <div class="d-flex flex-wrap gap-3 small text-body-secondary mb-2" id="calLeyenda"></div>
+   <div class="card shadow-sm"><div class="cal" id="cal"></div></div>
+   <div id="calDia" class="mt-3"></div>
+  </section>
+
+  <section id="v6" class="vista" hidden>
+   <div class="card shadow-sm mb-3 no-imp"><div class="card-body">
+    <div class="row g-2">
+     <div class="col-12 col-md-3"><label class="form-label small mb-1" for="inSec">Sección</label><select class="form-select" id="inSec"><option value="">Todas</option></select></div>
+     <div class="col-12 col-md-3"><label class="form-label small mb-1" for="inPer">Persona</label><select class="form-select" id="inPer"><option value="">Todas</option></select></div>
+     <div class="col-6 col-md-3"><label class="form-label small mb-1" for="inDesde">Días disfrutados desde</label><input type="date" class="form-control" id="inDesde"></div>
+     <div class="col-6 col-md-3"><label class="form-label small mb-1" for="inHasta">hasta</label><input type="date" class="form-control" id="inHasta"></div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+     <button class="btn btn-success flex-fill" id="inExcel">⬇ Descargar Excel</button>
+     <button class="btn btn-outline-primary flex-fill" id="inPdf">🖨 Imprimir o guardar PDF</button>
+    </div>
+   </div></div>
+   <div id="informe"></div>
   </section>
  </div>
 </div>
@@ -242,9 +315,9 @@ function puedeAprobar(){return !D.puede||D.puede.aprobar}
 function textoPuede(){if(!D.puede)return '';return D.puede.autorizar&&D.puede.aprobar?' (autorizas y apruebas)':D.puede.aprobar?' (apruebas)':' (autorizas)'}
 function pintarTodo(){
  $('act').textContent=D.yo+textoPuede()+' · actualizado a las '+D.actualizado;
- if(!SEC){SEC=true;['fs','fs0','fs4'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
+ if(!SEC){SEC=true;['fs','fs0','fs4','calSec'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
  ocultarPestanas();
- pintarRevisar();pintarAprobar();pintar();pintarSaldo();pintarSalientes();
+ pintarRevisar();pintarAprobar();pintar();pintarSaldo();pintarSalientes();pintarCalendario();pintarInforme();
 }
 // Quien solo autoriza no ve "Por aprobar". Quien solo aprueba no ve "Por autorizar" ni ninguna solicitud en Pendiente
 // (el servidor ni se las envía), así que tampoco el filtro "Pendiente".
@@ -340,6 +413,133 @@ function pintarSalientes(){
   t.cuerpo.appendChild(tr)});
  c.innerHTML='';c.appendChild(t.caja);
 }
+// ---------- Calendario: quién no está cada día, por sección ----------
+var CAL={mes:'',dia:''},COLORES=['#2563eb','#c2410c','#7c3aed','#0f766e','#be185d','#4d7c0f','#a16207','#0369a1'];
+function colorSec(s){var i=D.secciones.indexOf(s);return COLORES[(i<0?D.secciones.length:i)%COLORES.length]}
+function corta(s){var p=String(s||'').split(' ')[0];return p.length<=4?p:String(s).slice(0,3)}
+function festivosMapa(){var m={};(D.festivos||[]).forEach(function(f){m[f.iso]=f.nombre});return m}
+function isoDe(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fechaEs(iso){return iso?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):''}
+function ausencias(){var sec=$('calSec').value,solo=$('calEst').value,m={};
+ D.solicitudes.forEach(function(r){if(!r.iso||r.estado==='Rechazado')return;if(sec&&r.seccion!==sec)return;if(solo&&r.estado!==solo)return;(m[r.iso]=m[r.iso]||[]).push(r)});
+ Object.keys(m).forEach(function(k){m[k].sort(function(a,b){return D.secciones.indexOf(a.seccion)-D.secciones.indexOf(b.seccion)||a.nombre.localeCompare(b.nombre)})});return m}
+function pintarCalendario(){
+ if(!CAL.mes){CAL.mes=D.hoy.slice(0,7);CAL.dia=D.hoy}
+ var y=+CAL.mes.slice(0,4),mo=+CAL.mes.slice(5,7)-1,prim=new Date(y,mo,1,12),ult=new Date(y,mo+1,0,12);
+ $('calMes').textContent=nombreMes(CAL.mes+'-01');
+ var fest=festivosMapa(),aus=ausencias(),c=$('cal');c.innerHTML='';
+ ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(function(t){c.appendChild(el('div','cab',t))});
+ var d=new Date(prim.getTime());d.setDate(d.getDate()-((d.getDay()+6)%7));
+ var fin=new Date(ult.getTime());fin.setDate(fin.getDate()+6-((fin.getDay()+6)%7));
+ for(;d<=fin;d.setDate(d.getDate()+1)){
+  var iso=isoDe(d),dow=d.getDay(),lista=aus[iso]||[];
+  var b=el('button','d'+(d.getMonth()!==mo?' fuera':'')+(dow===0||dow===6?' finde':'')+(fest[iso]?' fest':'')+(iso===D.hoy?' hoy':'')+(iso===CAL.dia?' sel':''));
+  b.type='button';b.dataset.iso=iso;
+  b.setAttribute('aria-label',diaSemana(iso)+fechaEs(iso)+(fest[iso]?', festivo: '+fest[iso]:'')+', '+lista.length+(lista.length===1?' persona':' personas'));
+  b.appendChild(el('span','num',String(d.getDate())));
+  if(fest[iso])b.appendChild(el('span','fnom',fest[iso]));
+  lista.slice(0,3).forEach(function(r){var n=el('span','nom'+(r.estado!=='Aprobado'?' pend':''),r.nombre);n.style.setProperty('--c',colorSec(r.seccion));n.title=r.nombre+' · '+r.seccion+' · '+r.estado;b.appendChild(n)});
+  if(lista.length>3)b.appendChild(el('span','nom small text-body-secondary','y '+(lista.length-3)+' más'));
+  if(lista.length){var cm=el('div','solo-movil');var cuenta={};lista.forEach(function(r){cuenta[r.seccion]=(cuenta[r.seccion]||0)+1});
+   Object.keys(cuenta).forEach(function(s){var ch=el('div','chip',corta(s)+' '+cuenta[s]);ch.style.background=colorSec(s);cm.appendChild(ch)});b.appendChild(cm)}
+  b.onclick=function(){CAL.dia=this.dataset.iso;if(CAL.dia.slice(0,7)!==CAL.mes)CAL.mes=CAL.dia.slice(0,7);pintarCalendario()};
+  c.appendChild(b)}
+ var ley=$('calLeyenda');ley.innerHTML='';
+ D.secciones.filter(function(s){return !$('calSec').value||s===$('calSec').value}).forEach(function(s){var x=el('span');var p=el('span','punto');p.style.background=colorSec(s);x.appendChild(p);x.appendChild(document.createTextNode(s));ley.appendChild(x)});
+ var fx=el('span');var fp=el('span','punto');fp.style.background='#f3b4ad';fx.appendChild(fp);fx.appendChild(document.createTextNode('Festivo'));ley.appendChild(fx);
+ if(!$('calEst').value)ley.appendChild(el('span','fst-italic','En cursiva: aún sin aprobar'));
+ pintarDiaCal(fest,aus);
+}
+function pintarDiaCal(fest,aus){
+ var iso=CAL.dia,c=$('calDia'),lista=aus[iso]||[],sec=$('calSec').value;c.innerHTML='';
+ var card=el('div','card shadow-sm'),b=el('div','card-body');
+ var t=el('h2','h5 mb-1',diaSemana(iso)+fechaEs(iso));b.appendChild(t);
+ var dow=new Date(iso+'T12:00:00').getDay();
+ if(fest[iso])b.appendChild(el('div','badge text-bg-danger mb-2','Festivo: '+fest[iso]));
+ else if(dow===0||dow===6)b.appendChild(el('div','badge text-bg-secondary mb-2','Fin de semana'));
+ var total={};(D.saldo||[]).forEach(function(r){if(r.seccion)total[r.seccion]=(total[r.seccion]||0)+1});
+ var secs=D.secciones.filter(function(s){return !sec||s===sec});
+ secs.forEach(function(s){
+  var de=lista.filter(function(r){return r.seccion===s});
+  var cab=el('div','d-flex align-items-center gap-2 mt-2 fw-semibold');var p=el('span','punto');p.style.background=colorSec(s);cab.appendChild(p);
+  cab.appendChild(document.createTextNode(s+': '+(de.length?de.length+(de.length===1?' persona libra':' personas libran'):'nadie libra')+(total[s]?' (de '+total[s]+')':'')));b.appendChild(cab);
+  de.forEach(function(r){var f=el('div','d-flex justify-content-between align-items-center gap-2 ps-3 py-1 border-bottom');f.appendChild(el('span','',r.nombre));f.appendChild(pill(r.estado));b.appendChild(f)})});
+ var otras=lista.filter(function(r){return secs.indexOf(r.seccion)<0});
+ if(otras.length&&!sec){b.appendChild(el('div','fw-semibold mt-2','Otras'));otras.forEach(function(r){var f=el('div','d-flex justify-content-between ps-3 py-1');f.appendChild(el('span','',r.nombre+' · '+r.seccion));f.appendChild(pill(r.estado));b.appendChild(f)})}
+ card.appendChild(b);c.appendChild(card);
+}
+function moverMes(n){var y=+CAL.mes.slice(0,4),m=+CAL.mes.slice(5,7)-1+n;var d=new Date(y,m,1,12);CAL.mes=isoDe(d).slice(0,7);CAL.dia=CAL.mes===D.hoy.slice(0,7)?D.hoy:CAL.mes+'-01';pintarCalendario()}
+
+// ---------- Informes: saldos y días disfrutados, en Excel o PDF ----------
+var INF=null,INF_INI=false;
+function numero(v){var t=String(v==null?'':v).trim();return /^-?\d+([.,]\d+)?$/.test(t)?Number(t.replace(',','.')):t}
+function pintarInforme(){
+ if(!INF_INI){INF_INI=true;var a=D.hoy.slice(0,4);$('inDesde').value=a+'-01-01';$('inHasta').value=a+'-12-31';
+  D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$('inSec').appendChild(o)});
+  if((D.saldo||[]).some(function(r){return !r.seccion})){var o=el('option','','Sin sección en la Plantilla');o.value='-';$('inSec').appendChild(o)}}
+ var sec=$('inSec').value,per=$('inPer').value,desde=$('inDesde').value||'0000',hasta=$('inHasta').value||'9999';
+ var deSec=(D.saldo||[]).filter(function(r){return !sec||(sec==='-'?!r.seccion:r.seccion===sec)}).sort(function(a,b){return a.nombre.localeCompare(b.nombre)});
+ var ps=$('inPer');ps.innerHTML='';ps.appendChild(el('option','','Todas'));ps.options[0].value='';
+ deSec.forEach(function(r){var o=el('option','',r.nombre);o.value=r.nombre;ps.appendChild(o)});
+ if(per&&deSec.some(function(r){return r.nombre===per}))ps.value=per;else per='';
+ var gente=deSec.filter(function(r){return !per||r.nombre===per}),esta={};gente.forEach(function(r){esta[r.nombre]=r});
+ var dias=D.solicitudes.filter(function(r){return r.estado==='Aprobado'&&r.iso&&r.iso>=desde&&r.iso<=hasta&&esta[r.nombre]}).sort(porFecha);
+ var enP={};dias.forEach(function(r){enP[r.nombre]=(enP[r.nombre]||0)+1});
+ var titulo='Informe de salientes',filtro=(sec?(sec==='-'?'Sin sección':sec):'Todas las secciones')+(per?' · '+per:'')+' · días disfrutados del '+fechaEs(desde)+' al '+fechaEs(hasta);
+ INF={titulo:titulo,filtro:filtro,gente:gente,dias:dias,enP:enP,sec:sec,per:per};
+ var c=$('informe');c.innerHTML='';
+ var cabI=el('div','solo-imp mb-3');cabI.appendChild(el('h1','h4 fw-bold mb-1',titulo));cabI.appendChild(el('div','',filtro));cabI.appendChild(el('div','small','Datos a '+D.actualizado+' · sacado por '+D.yo));c.appendChild(cabI);
+ if(!gente.length){vacio(c,'No hay nadie con esos filtros.');return}
+ var tot={g:0,a:0,p:0,d:0};gente.forEach(function(r){tot.g+=+numero(r.generados)||0;tot.a+=+numero(r.aprobados)||0;tot.p+=+numero(r.pendientes)||0;tot.d+=+numero(r.disponibles)||0});
+ var q=el('div','cuad-saldo mb-3');[[gente.length,gente.length===1?'persona':'personas'],[dias.length,'días disfrutados en el periodo'],[tot.p,'pendientes de aprobar'],[tot.d,'disponibles hoy']].forEach(function(x,i){var k=el('div','card shadow-sm dato p-2'+(i===1?' dest':''));k.appendChild(el('div','valor',String(x[0])));k.appendChild(el('div','etq',x[1]));q.appendChild(k)});c.appendChild(q);
+ c.appendChild(el('h2','h6 fw-bold mt-2','Saldo a hoy'));
+ var t=tabla(['Nombre','Sección','Gen.','Disfr.','Pend.','Disp.','En periodo'],['','solo-ancho','num','num','num','num','num']);
+ gente.forEach(function(r){var tr=el('tr');tr.appendChild(el('td','',r.nombre));tr.appendChild(el('td','solo-ancho',r.seccion||'—'));
+  [r.generados,r.aprobados,r.pendientes,r.disponibles,enP[r.nombre]||0].forEach(function(v){tr.appendChild(el('td','num',String(v)))});t.cuerpo.appendChild(tr)});
+ var trT=el('tr','fw-bold');trT.appendChild(el('td','','Total'));trT.appendChild(el('td','solo-ancho',''));[tot.g,tot.a,tot.p,tot.d,dias.length].forEach(function(v){trT.appendChild(el('td','num',String(v)))});t.cuerpo.appendChild(trT);
+ c.appendChild(t.caja);
+ c.appendChild(el('h2','h6 fw-bold mt-4','Días disfrutados (aprobados) del '+fechaEs(desde)+' al '+fechaEs(hasta)));
+ if(!dias.length){c.appendChild(el('div','card shadow-sm vacio','Ningún día aprobado en ese periodo.'));return}
+ var t2=tabla(['Día','Nombre','Sección','Saliente'],['','','solo-ancho','']);
+ dias.forEach(function(r){var tr=el('tr');tr.appendChild(el('td','',diaSemana(r.iso)+fechaEs(r.iso)));tr.appendChild(el('td','',r.nombre));tr.appendChild(el('td','solo-ancho',r.seccion));tr.appendChild(el('td','',r.saliente));t2.cuerpo.appendChild(tr)});
+ c.appendChild(t2.caja);
+}
+// Excel (.xlsx) hecho aquí mismo, sin programas ni servidores de fuera.
+function crc32(b){var t=crc32.t,c,i,k;if(!t){t=crc32.t=[];for(i=0;i<256;i++){c=i;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0}}c=0xFFFFFFFF;for(i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function hacerZip(arch){var enc=new TextEncoder(),partes=[],central=[],pos=0;
+ arch.forEach(function(f){var nb=enc.encode(f[0]),d=enc.encode(f[1]),crc=crc32(d),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,pos,true);
+  partes.push(new Uint8Array(h.buffer),nb,d);central.push(new Uint8Array(c.buffer),nb);pos+=30+nb.length+d.length});
+ var tam=central.reduce(function(a,x){return a+x.length},0),e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,arch.length,true);e.setUint16(10,arch.length,true);e.setUint32(12,tam,true);e.setUint32(16,pos,true);
+ return new Blob(partes.concat(central,[new Uint8Array(e.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xmlTxt(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')}
+function colXl(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+function hojaXl(filas,negrita){var anchos=[];
+ var x=filas.map(function(f,i){return '<row r="'+(i+1)+'">'+f.map(function(v,j){if(v===''||v==null)return '';var r=colXl(j)+(i+1),s=negrita.indexOf(i)>-1?' s="1"':'';
+  if(i>=4)anchos[j]=Math.max(anchos[j]||8,Math.min(45,String(v).length+2));
+  return typeof v==='number'?'<c r="'+r+'"'+s+'><v>'+v+'</v></c>':'<c r="'+r+'" t="inlineStr"'+s+'><is><t xml:space="preserve">'+xmlTxt(v)+'</t></is></c>'}).join('')+'</row>'}).join('');
+ return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>'+anchos.map(function(w,j){return '<col min="'+(j+1)+'" max="'+(j+1)+'" width="'+(w||8)+'" customWidth="1"/>'}).join('')+'</cols><sheetData>'+x+'</sheetData></worksheet>'}
+function libroXl(hojas){var M='http://schemas.openxmlformats.org/',T=M+'officeDocument/2006/relationships/',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ var arch=[['[Content_Types].xml',X+'<Types xmlns="'+M+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+hojas.map(function(h,i){return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join('')+'</Types>'],
+  ['_rels/.rels',X+'<Relationships xmlns="'+M+'package/2006/relationships"><Relationship Id="rId1" Type="'+T+'officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+  ['xl/workbook.xml',X+'<workbook xmlns="'+M+'spreadsheetml/2006/main" xmlns:r="'+M+'officeDocument/2006/relationships"><sheets>'+hojas.map(function(h,i){return '<sheet name="'+xmlTxt(h.nombre.replace(/[\[\]:*?\/\\]/g,' ').slice(0,31))+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'}).join('')+'</sheets></workbook>'],
+  ['xl/_rels/workbook.xml.rels',X+'<Relationships xmlns="'+M+'package/2006/relationships">'+hojas.map(function(h,i){return '<Relationship Id="rId'+(i+1)+'" Type="'+T+'worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'}).join('')+'<Relationship Id="rId'+(hojas.length+1)+'" Type="'+T+'styles" Target="styles.xml"/></Relationships>'],
+  ['xl/styles.xml',X+'<styleSheet xmlns="'+M+'spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>']];
+ hojas.forEach(function(h,i){arch.push(['xl/worksheets/sheet'+(i+1)+'.xml',hojaXl(h.filas,h.negrita)])});
+ return hacerZip(arch)}
+function filasInforme(){var I=INF,cab=[[I.titulo],[I.filtro],['Datos a '+D.actualizado+' · sacado por '+D.yo],[]];
+ var s=cab.concat([['Nombre','Sección','Generados','Disfrutados (aprobados)','Pendientes de aprobar','Disponibles','Disfrutados en el periodo']],
+  I.gente.map(function(r){return [r.nombre,r.seccion||'',numero(r.generados),numero(r.aprobados),numero(r.pendientes),numero(r.disponibles),I.enP[r.nombre]||0]}));
+ var d=cab.concat([['Día','Día de la semana','Nombre','Sección','Saliente']],I.dias.map(function(r){return [fechaEs(r.iso),diaSemana(r.iso).trim(),r.nombre,r.seccion,r.saliente]}));
+ return [{nombre:'Saldo',filas:s,negrita:[0,4]},{nombre:'Días disfrutados',filas:d,negrita:[0,4]}]}
+function descargarExcel(){if(!D||!INF||!INF.gente.length){avisar('No hay datos con esos filtros.',true);return}
+ try{var blob=libroXl(filasInforme()),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=('Salientes '+(INF.per||(INF.sec&&INF.sec!=='-'?INF.sec:'todas'))+' '+D.hoy).replace(/[^\wÀ-ÿ ª.-]+/g,'').replace(/\s+/g,'_')+'.xlsx';
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);avisar('Excel descargado.')}
+ catch(e){avisar('No se pudo crear el Excel: '+(e.message||e),true)}}
+function imprimirInforme(){if(!D||!INF||!INF.gente.length){avisar('No hay datos con esos filtros.',true);return}window.print()}
 function colorBoton(est){return 'btn '+(est==='Rechazado'||est==='Anulado'?'btn-danger':est==='Aprobado'?'btn-success':'btn-primary')}
 // Pasos permitidos, según el estado y lo que puede hacer el gestor (el servidor también lo comprueba): Pendiente > Autorizado > Aprobado; Rechazar en cualquier paso; una rechazada se reabre en Pendiente.
 // Quien solo aprueba no puede reabrir (la dejaría en Pendiente).
@@ -395,6 +595,10 @@ document.querySelectorAll('#pestanas .nav-link').forEach(function(b){b.addEventL
 ['q','fs','fe','ft'].forEach(function(i){$(i).oninput=function(){if(D)pintar()}});
 $('q2').oninput=function(){if(D)pintarSaldo()};
 ['q3','fe3'].forEach(function(i){$(i).oninput=function(){if(D)pintarSalientes()}});
+['calSec','calEst'].forEach(function(i){$(i).oninput=function(){if(D)pintarCalendario()}});
+$('calAnt').onclick=function(){if(D)moverMes(-1)};$('calSig').onclick=function(){if(D)moverMes(1)};
+['inSec','inPer','inDesde','inHasta'].forEach(function(i){$(i).onchange=function(){if(D)pintarInforme()}});
+$('inExcel').onclick=descargarExcel;$('inPdf').onclick=imprimirInforme;
 // Si este gestor ya abrió la web en este navegador, se enseña al momento lo último que vio (bloqueado) y se actualiza.
 if(!K)cargar();
 else huella(K).then(function(h){HUELLA=h;var m=memoLeer(h);if(m){D=m;pintarTodo()}cargar()});

@@ -420,6 +420,7 @@
   "saldo": [
    {
     "nombre": "ANA",
+    "seccion": "1ª sección",
     "generados": "7",
     "aprobados": "3",
     "pendientes": "0",
@@ -427,6 +428,7 @@
    },
    {
     "nombre": "BEA",
+    "seccion": "1ª sección",
     "generados": "3",
     "aprobados": "2",
     "pendientes": "0",
@@ -434,6 +436,7 @@
    },
    {
     "nombre": "CARLOS",
+    "seccion": "1ª sección",
     "generados": "2",
     "aprobados": "1",
     "pendientes": "0",
@@ -441,6 +444,7 @@
    },
    {
     "nombre": "DANI",
+    "seccion": "1ª sección",
     "generados": "5",
     "aprobados": "0",
     "pendientes": "1",
@@ -448,6 +452,7 @@
    },
    {
     "nombre": "EVA",
+    "seccion": "1ª sección",
     "generados": "5",
     "aprobados": "2",
     "pendientes": "2",
@@ -455,6 +460,7 @@
    },
    {
     "nombre": "FRAN",
+    "seccion": "3ª sección",
     "generados": "8",
     "aprobados": "0",
     "pendientes": "2",
@@ -462,6 +468,7 @@
    },
    {
     "nombre": "HUGO",
+    "seccion": "2ª sección",
     "generados": "1",
     "aprobados": "0",
     "pendientes": "0",
@@ -469,6 +476,7 @@
    },
    {
     "nombre": "IRENE",
+    "seccion": "1ª sección",
     "generados": "0",
     "aprobados": "0",
     "pendientes": "0",
@@ -476,6 +484,7 @@
    },
    {
     "nombre": "JUAN",
+    "seccion": "",
     "generados": "0",
     "aprobados": "0",
     "pendientes": "0",
@@ -724,6 +733,24 @@
    "Rechazado"
   ],
   "hoy": "2026-12-01",
-  "actualizado": "01/12/2026 21:14"
+  "actualizado": "01/12/2026 21:14",
+  "festivos": [
+   {
+    "iso": "2026-12-08",
+    "nombre": "Inmaculada Concepción"
+   },
+   {
+    "iso": "2026-12-25",
+    "nombre": "Natividad del Señor"
+   },
+   {
+    "iso": "2027-01-01",
+    "nombre": "Año Nuevo"
+   },
+   {
+    "iso": "2027-01-06",
+    "nombre": "Epifanía del Señor"
+   }
+  ]
  }
 }
