@@ -243,6 +243,56 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     await ctx.close();
   }
 
+  // Rechazar varias a la vez (v16): marcar las de un día, un motivo para todas, al instante; si alguna falla, vuelve
+  console.log('\n=== Rechazar varias a la vez ===');
+  for (const ancho of ['movil', 'ordenador']) {
+    const ctx = await navegador.newContext({ viewport: ancho === 'movil' ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
+    const p = await ctx.newPage(); const errores = []; let pedido = null;
+    p.on('pageerror', e => errores.push(e.message));
+    await p.route('https://script.google.com/**', async r => {
+      const q = JSON.parse(r.request().postData() || '{}');
+      if (q.accion !== 'rechazar') { const d = DATOS('gestor_ambas'); if (pedido) d.datos.solicitudes.forEach(x => { if (x.id === pedido.p.lista[0].id) x.estado = 'Rechazado'; }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) }); }
+      pedido = q; await new Promise(f => setTimeout(f, 1500));
+      const res = q.p.lista.map((x, i) => ({ id: x.id, ok: i === 0, mensaje: i === 0 ? '' : 'Otro gestor la ha cambiado a "Autorizado" mientras tanto. Pulsa Actualizar.' }));
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, datos: { ok: true, resultados: res, mensaje: '1 solicitud rechazada. 1 no se ha podido rechazar: Otro gestor la ha cambiado a "Autorizado" mientras tanto. Pulsa Actualizar.' } }) });
+    });
+    await p.goto(base + '/gestores.html#g=' + CLAVE); await p.waitForFunction(() => /Por autorizar \d+/.test(document.body.innerText) && !/Cargando/.test(document.body.innerText));
+    const cab = p.locator('#c0 .cab-dia', { hasText: '11/12/2026' });
+    ok(/Viernes 11\/12\/2026 · 2 solicitudes/.test(await cab.innerText()), 'Varias (' + ancho + '): "Por autorizar" agrupa por día y dice cuántas hay');
+    ok(await p.locator('#barraSel').isHidden(), 'Varias (' + ancho + '): sin marcas no sale la barra');
+    await cab.locator('button', { hasText: 'Marcar las 2' }).click();
+    ok(await p.locator('#barraSel').isVisible() && /2 marcadas · Viernes 11\/12\/2026/.test(await p.locator('#selTxt').innerText()) && await p.locator('#c0 .tarjeta-sol.marcada').count() === 2, 'Varias (' + ancho + '): "Marcar las 2" marca las dos y sale la barra');
+    await p.click('#pestanas .nav-link[data-v="v5"]'); await p.click('#cal .d[data-iso="2026-12-11"]');
+    ok(await p.locator('#calDia input.marca:checked').count() === 2, 'Varias (' + ancho + '): en el Calendario se ven las mismas marcas');
+    await p.locator('#calDia').scrollIntoViewIfNeeded();
+    await p.screenshot({ path: path.join(CAPTURAS, 'Varias_calendario_' + ancho + '.png') });
+    await p.click('#pestanas .nav-link[data-v="v0"]');
+    await p.evaluate(() => { const c = [...document.querySelectorAll('#c0 .cab-dia')].find(x => /11\/12/.test(x.textContent)); c.scrollIntoView({ block: 'center' }); });
+    await p.screenshot({ path: path.join(CAPTURAS, 'Varias_marcadas_' + ancho + '.png'), fullPage: true });
+    await p.click('#selRechazar');
+    ok(/Rechazar 2 solicitudes/.test(await p.locator('#dt').innerText()) && await p.locator('#dsi').innerText() === 'Rechazar 2', 'Varias (' + ancho + '): pide confirmación con la lista');
+    await p.fill('#dob', 'Demasiada gente de la sección ese día');
+    await p.screenshot({ path: path.join(CAPTURAS, 'Varias_confirmar_' + ancho + '.png') });
+    const antes = Number(await p.locator('#npr').innerText());
+    const t0 = Date.now(); await p.click('#dsi');
+    await p.waitForFunction(k => Number(document.getElementById('npr').textContent) === k - 2, antes, { timeout: 1000 }).catch(() => {});
+    ok(Number(await p.locator('#npr').innerText()) === antes - 2 && Date.now() - t0 < 1000 && await p.locator('#barraSel').isHidden(), 'Varias (' + ancho + '): salen las dos al instante y se quitan las marcas');
+    await p.waitForTimeout(2000);
+    ok(pedido && pedido.accion === 'rechazar' && pedido.p.lista.length === 2 && pedido.p.obs === 'Demasiada gente de la sección ese día' && pedido.p.lista.every(x => x.antes === 'Pendiente' && x.hoja && x.id), 'Varias (' + ancho + '): manda al servidor las dos y el motivo en una sola petición');
+    ok(Number(await p.locator('#npr').innerText()) === antes - 1 && /no se ha podido/.test(await p.locator('#avisot').innerText()), 'Varias (' + ancho + '): la que el servidor no rechaza vuelve a su sitio y se avisa');
+    // La de un día solo con una: no sale "Marcar las", pero sí su casilla
+    ok(await p.locator('#c0 input.marca').count() >= 1, 'Varias (' + ancho + '): cada tarjeta tiene su casilla');
+    ok(!(await p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)), 'Varias (' + ancho + '): no se sale por los lados');
+    ok(errores.length === 0, 'Varias (' + ancho + '): sin errores' + (errores.length ? ' -> ' + errores.join(' | ') : ''));
+    await ctx.close();
+  }
+  // Quien solo aprueba no ve pendientes: no puede marcarlas
+  {
+    const r = await abrir(navegador, base, 'gestores.html', CLAVE, DATOS('gestor_aprobar'), 'movil');
+    ok(await r.p.evaluate(() => [...document.querySelectorAll('input.marca')].every(c => !/Pendiente/.test(c.closest('.tarjeta-sol,.border-bottom').innerText))), 'Varias: quien solo aprueba no tiene casillas en pendientes');
+    await r.ctx.close();
+  }
+
   // Calendario e informes (v15)
   console.log('\n=== Calendario e informes ===');
   for (const ancho of ['movil', 'ordenador']) {
