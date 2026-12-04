@@ -294,6 +294,49 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
   }
 
   // Autorizar varias a la vez (v17)
+  console.log('\n=== Recorrido de una solicitud o un saliente ===');
+  for (const ancho of ['movil', 'ordenador']) {
+    const ctx = await navegador.newContext({ viewport: ancho === 'movil' ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
+    const p = await ctx.newPage(); const errores = []; const pedidos = [];
+    p.on('pageerror', e => errores.push(e.message));
+    await p.route('https://script.google.com/**', async r => {
+      const q = JSON.parse(r.request().postData() || '{}');
+      if (q.accion !== 'historial') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DATOS('gestor_ambas')) });
+      pedidos.push(q.p); await new Promise(f => setTimeout(f, 300));
+      const lineas = q.p.tipo === 'saliente'
+        ? [{ cuando: '20/11/2026 08:12', que: 'Cargado por el cabo desde su web', quien: 'BEA', detalle: '1 día(s) · 1ª sección' }]
+        : [{ cuando: '02/12/2026 10:14', que: 'Pedida', quien: q.p.nombre, detalle: '' }, { cuando: '02/12/2026 11:30', que: 'Autorizada', quien: 'Gestor Uno', detalle: 'Cubre la guardia Pérez' }, { cuando: '03/12/2026 09:05', que: 'Aprobada', quien: 'Jefe', detalle: '' }];
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, datos: { lineas, total: lineas.length } }) });
+    });
+    await p.goto(base + '/gestores.html#g=' + CLAVE); await p.waitForFunction(() => /Por autorizar \d+/.test(document.body.innerText) && !/Cargando/.test(document.body.innerText));
+    await p.click('button.nav-link[data-v="v1"]');
+    const fila = p.locator('#c1 tr.desplegable').first();
+    const nombre = (await fila.locator('td').nth(1).locator('div').first().innerText()).trim();
+    await fila.locator('td').first().click();
+    await p.waitForSelector('#c1 tr.fila-hist .recorrido');
+    const txt = await p.locator('#c1 tr.fila-hist').innerText();
+    ok(/Pedida/.test(txt) && /Autorizada · Gestor Uno/.test(txt) && /Cubre la guardia Pérez/.test(txt) && /Aprobada · Jefe/.test(txt), 'Recorrido (' + ancho + '): al tocar una solicitud se despliega su recorrido');
+    ok(pedidos[0] && pedidos[0].tipo === 'solicitud' && pedidos[0].nombre === nombre && pedidos[0].dia && pedidos[0].saliente, 'Recorrido (' + ancho + '): pide el de esa solicitud (' + JSON.stringify(pedidos[0]) + ')');
+    if (ancho === 'movil') await p.screenshot({ path: path.join(CAPTURAS, 'Recorrido_solicitud_movil.png') });
+    else await p.screenshot({ path: path.join(CAPTURAS, 'Recorrido_solicitud_ordenador.png') });
+    await fila.locator('td').first().click();
+    ok(await p.locator('#c1 tr.fila-hist').count() === 0, 'Recorrido (' + ancho + '): al volver a tocar se pliega');
+    await fila.locator('td').first().click(); await p.waitForSelector('#c1 tr.fila-hist .recorrido');
+    ok(pedidos.length === 1, 'Recorrido (' + ancho + '): la segunda vez no vuelve a pedirlo');
+    await fila.locator('button', { hasText: 'Cambiar' }).click();
+    ok(!(await p.isVisible('#dh')) && await p.isVisible('#dhb'), 'Recorrido (' + ancho + '): en la ventana de cambiar hay "Ver recorrido"');
+    await p.click('#dhb'); await p.waitForSelector('#dh .recorrido');
+    ok(/Pedida/.test(await p.locator('#dh').innerText()), 'Recorrido (' + ancho + '): y se ve dentro de la ventana');
+    await p.click('#dno');
+    await p.click('button.nav-link[data-v="v3"]');
+    const fs = p.locator('#c3 tr.desplegable').first();
+    await fs.locator('td').first().click(); await p.waitForSelector('#c3 tr.fila-hist .recorrido');
+    ok(/Cargado por el cabo desde su web · BEA/.test(await p.locator('#c3 tr.fila-hist').innerText()) && pedidos[pedidos.length - 1].tipo === 'saliente', 'Recorrido (' + ancho + '): en Salientes, quién lo cargó');
+    if (ancho === 'movil') await p.screenshot({ path: path.join(CAPTURAS, 'Recorrido_saliente_movil.png') });
+    ok(errores.length === 0, 'Recorrido (' + ancho + '): sin errores' + (errores.length ? ' -> ' + errores.join(' | ') : ''));
+    await ctx.close();
+  }
+
   console.log('\n=== Autorizar varias a la vez ===');
   for (const ancho of ['movil', 'ordenador']) {
     const ctx = await navegador.newContext({ viewport: ancho === 'movil' ? { width: 390, height: 844 } : { width: 1280, height: 900 } });

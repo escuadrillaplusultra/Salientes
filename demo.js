@@ -85,6 +85,15 @@
   function filaSaldo(g) { var s = saldo(g[0]); s.nombre = g[0]; return s; }
   function filaSaldoSec(g) { var s = saldo(g[0]); return { nombre: g[0], seccion: SECC[g[1]], generados: s.generados, aprobados: s.aprobados, pendientes: s.pendientes, disponibles: s.disponibles }; }
   var PRIV_DEMO=[["Responsable", "Unidad de ejemplo (demo)."], ["Para qué", "Llevar la cuenta de los días de saliente: los que se generan, las solicitudes y su autorización y aprobación."], ["Qué datos", "Nombre y apellidos, sección, correo electrónico, los días y lo que se escribe en los formularios. No escribas datos de salud ni motivos personales."], ["Base jurídica", "Base de ejemplo."], ["Quién los ve", "Los gestores de los salientes de la unidad. El cabo de tu sección ve los saldos y los días pedidos de su sección. Se guardan en servicios de Google (Hojas de cálculo, Formularios y Gmail)."], ["Cuánto tiempo", "Mientras estés en la unidad y 12 meses más; después se anonimizan. Lo archivado se borra a los 2 años. Las copias de seguridad semanales se borran solas a las 12 semanas."], ["Tus derechos", "Puedes pedir una copia de tus datos, corregirlos, borrarlos u oponerte, escribiendo a derechos@ejemplo.es. Delegado de Protección de Datos: dpd@ejemplo.es. Si no te atienden, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es)."]];
+  // Recorrido de ejemplo (la web real lo saca del registro de Actividad)
+  function recorridoDemo(p) {
+    var hoy = new Date(), f = function (dias, h) { var d = new Date(hoy.getTime() - dias * 864e5); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear() + ' ' + h; };
+    if (p.tipo === 'saliente') return { total: 1, lineas: [{ cuando: f(20, '08:12'), que: 'Cargado por el cabo desde su web', quien: 'Cabo de ejemplo', detalle: '1 día(s) · 1ª sección' }] };
+    return { total: 3, lineas: [
+      { cuando: f(3, '10:14'), que: 'Pedida', quien: p.nombre || '', detalle: '' },
+      { cuando: f(3, '11:30'), que: 'Autorizada', quien: 'Gestor de ejemplo', detalle: '' },
+      { cuando: f(2, '09:05'), que: 'Aprobada', quien: 'Jefe de ejemplo', detalle: '' }] };
+  }
   var FESTIVOS = [['2026-12-08', 'Inmaculada Concepción'], ['2026-12-25', 'Natividad del Señor'], ['2027-01-01', 'Año Nuevo'], ['2027-01-06', 'Epifanía del Señor'], ['2027-03-19', 'San José'], ['2027-03-25', 'Jueves Santo'], ['2027-03-26', 'Viernes Santo'], ['2027-05-01', 'Fiesta del Trabajo'], ['2027-08-16', 'Lunes siguiente a la Asunción'], ['2027-10-12', 'Fiesta Nacional de España'], ['2027-11-01', 'Todos los Santos'], ['2027-12-06', 'Día de la Constitución'], ['2027-12-08', 'Inmaculada Concepción'], ['2027-12-25', 'Natividad del Señor']].map(function (f) { return { iso: f[0], nombre: f[1] }; });
   function proximosFestivos() { var h = iso(hoy0()), fin = iso(new Date(hoy0().getTime() + 120 * DIA)); return FESTIVOS.filter(function (f) { return f.iso >= h && f.iso <= fin; }).slice(0, 4); }
   function ahora() { var d = new Date(); return es(d) + ' ' + dos(d.getHours()) + ':' + dos(d.getMinutes()); }
@@ -179,6 +188,7 @@
       if (q.accion === 'autorizar') return { ok: true, datos: cambiarVarias(q.p || {}, 'Autorizado') };
       if (q.accion === 'saliente') return { ok: true, datos: cambiarSaliente(q.p || {}) };
       if (q.accion === 'cargar') return { ok: true, datos: cargar(q.p || {}) };
+      if (q.accion === 'historial') return { ok: true, datos: recorridoDemo(q.p || {}) };
       return { ok: false, error: 'Petición no válida.' };
     } catch (e) { return { ok: false, error: e.message }; }
   }

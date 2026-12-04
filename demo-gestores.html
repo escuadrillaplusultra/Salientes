@@ -103,6 +103,7 @@ body.con-sel .aviso{bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 .tel{container-type:inline-size;min-height:100vh}
 .vacio{padding:2rem 1rem;text-align:center;color:var(--bs-secondary-color)}
 .obs{font-size:.8rem;color:var(--bs-secondary-color)}
+tr.desplegable{cursor:pointer}tr.desplegable:hover>td{background-color:var(--bs-tertiary-bg)}tr.fila-hist>td{background-color:var(--bs-tertiary-bg);border-top:0}.recorrido li{position:relative;padding-left:1rem}.recorrido li::before{content:'';position:absolute;left:.2rem;top:.45rem;width:.45rem;height:.45rem;border-radius:50%;background:var(--bs-primary)}
 
 /* Calendario */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -266,6 +267,7 @@ body.con-sel .aviso{bottom:calc(130px + env(safe-area-inset-bottom,0px))}
   <div class="modal-header"><h2 class="modal-title h5" id="dt"></h2><button type="button" class="btn-close" id="dx" aria-label="Cerrar"></button></div>
   <div class="modal-body">
    <p class="small text-body-secondary mb-2" id="dd"></p>
+   <div class="mb-2"><button type="button" class="btn btn-link btn-sm p-0" id="dhb">🕘 Ver recorrido</button><div id="dh" class="mt-1" hidden></div></div>
    <div id="dsl" class="mb-2" hidden><label for="dse" class="form-label small">Estado</label><select class="form-select" id="dse"></select></div>
    <div id="dol"><label for="dob" class="form-label small" id="dobl">Observaciones</label>
    <textarea class="form-control" id="dob" rows="3" placeholder="Opcional. Si rechazas, el motivo le llega por correo."></textarea>
@@ -293,6 +295,23 @@ function franja(modo,texto,reintentar){var f=document.getElementById('franja');c
  if(modo==='ok')franja.t=setTimeout(function(){f.hidden=true},1800)}
 // Mientras se actualiza, lo de debajo se ve apagado y no se puede tocar.
 function bloquear(si){var z=document.getElementById(ZONA);z.classList.toggle('bloq',si);z.inert=si;z.setAttribute('aria-busy',si?'true':'false')}
+// Recorrido de una solicitud o un saliente (registro de Actividad). Se pide al tocar y se guarda hasta el próximo cambio.
+var HIST={};
+function pSol(r){return {tipo:'solicitud',nombre:r.nombre,dia:r.dia,saliente:r.saliente}}
+function pSal(s){return {tipo:'saliente',codigo:s.codigo}}
+function pintarHist(caja,d){caja.innerHTML='';
+ if(!d.lineas.length){caja.appendChild(el('div','small text-body-secondary','No hay movimientos apuntados (puede ser de antes del registro o estar archivado).'));return}
+ var ol=el('ol','recorrido list-unstyled small mb-0');
+ d.lineas.forEach(function(l){var li=el('li','mb-1');li.appendChild(el('span','text-body-secondary',l.cuando+' · '));li.appendChild(el('b','',l.que));
+  if(l.quien)li.appendChild(document.createTextNode(' · '+l.quien));if(l.detalle)li.appendChild(el('div','obs',l.detalle));ol.appendChild(li)});
+ caja.appendChild(ol);if(d.total>d.lineas.length)caja.appendChild(el('div','obs','Solo los '+d.lineas.length+' últimos movimientos.'))}
+function cargarHist(caja,p){caja.hidden=false;var k=JSON.stringify(p);if(HIST[k]){pintarHist(caja,HIST[k]);return}
+ caja.innerHTML='';caja.appendChild(el('div','small text-body-secondary','Cargando recorrido…'));
+ llamarApi({accion:'historial',clave:K,p:p},function(d){HIST[k]=d;pintarHist(caja,d)},function(e){caja.innerHTML='';caja.appendChild(el('div','small text-danger',e.message))})}
+function filaDesplegable(tr,ncol,p){tr.classList.add('desplegable');tr.title='Toca para ver su recorrido';
+ tr.addEventListener('click',function(e){if(e.target.closest('button,input,a,label'))return;var sig=tr.nextSibling;
+  if(sig&&sig.classList&&sig.classList.contains('fila-hist')){sig.remove();return}
+  var t2=el('tr','fila-hist'),td=el('td');td.colSpan=ncol;var caja=el('div','py-1');td.appendChild(caja);t2.appendChild(td);tr.parentNode.insertBefore(t2,tr.nextSibling);cargarHist(caja,p)})}
 function llamarApi(cuerpo,ok,mal){fetch(API,{method:'POST',body:JSON.stringify(cuerpo)}).then(function(r){return r.json()}).then(function(r){if(r&&r.ok)ok(r.datos);else mal(new Error(r&&r.error||'Error desconocido'))}).catch(function(){mal(new Error('No se pudo conectar. Revisa la conexión e inténtalo de nuevo.'))})}
 (function(){var root=document.documentElement;function tema(){root.setAttribute('data-bs-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}tema();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)})();
 
@@ -346,6 +365,7 @@ function puedeAutorizar(){return !D.puede||D.puede.autorizar}
 function puedeAprobar(){return !D.puede||D.puede.aprobar}
 function textoPuede(){if(!D.puede)return '';return D.puede.autorizar&&D.puede.aprobar?' (autorizas y apruebas)':D.puede.aprobar?' (apruebas)':' (autorizas)'}
 function pintarTodo(){
+ HIST={};
  verPrivacidad(D.privacidad);
  $('act').textContent=D.yo+textoPuede()+' · actualizado a las '+D.actualizado;
  if(!SEC){SEC=true;['fs','fs0','fs4','fs2','calSec'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
@@ -388,7 +408,7 @@ function pintarBarraSel(){var n=nSel();$('barraSel').hidden=!n;document.body.cla
  $('selAutorizar').hidden=!aut;$('selAutorizar').textContent='Autorizar '+n}
 function abrirVarias(estado){var lista=Object.keys(SEL).map(function(k){return SEL[k]}).sort(porFecha);if(!lista.length)return;
  var aut=estado==='Autorizado';
- ACC={tipo:'varias',lista:lista,estado:aut?'Autorizado':'Rechazado'};
+ ACC={tipo:'varias',lista:lista,estado:aut?'Autorizado':'Rechazado'};$('dhb').hidden=true;$('dh').hidden=true;
  $('dt').textContent=(aut?'Autorizar ':'Rechazar ')+lista.length+(lista.length===1?' solicitud':' solicitudes');
  var dd=$('dd');dd.innerHTML='';lista.slice(0,10).forEach(function(r){dd.appendChild(el('div','',r.nombre+' · '+diaSemana(r.iso)+r.dia+' · '+r.estado))});
  if(lista.length>10)dd.appendChild(el('div','','y '+(lista.length-10)+' más'));
@@ -462,6 +482,7 @@ function pintar(){
   var te=el('td');te.appendChild(pill(r.estado));if(r.guardando)te.appendChild(el('div','small text-body-secondary','Guardando…'));tr2.appendChild(te);
   tr2.appendChild(el('td','solo-ancho',r.seccion));
   var tb=el('td','text-end'),b=el('button','btn btn-sm btn-outline-primary','Cambiar');b.onclick=function(){abrir(r,null)};tb.appendChild(b);tr2.appendChild(tb);
+  filaDesplegable(tr2,5,pSol(r));
   t.cuerpo.appendChild(tr2)});
  c.innerHTML='';c.appendChild(t.caja);
 }
@@ -498,6 +519,7 @@ function pintarSalientes(){
   var te=el('td');te.appendChild(pill(s.estado));tr.appendChild(te);
   var anul=s.estado==='Anulado',tb=el('td','text-end'),b=el('button','btn btn-sm '+(anul?'btn-outline-primary':'btn-outline-danger'),anul?'Reactivar':'Anular');
   b.onclick=function(){abrirSaliente(s)};tb.appendChild(b);tr.appendChild(tb);
+  filaDesplegable(tr,6,pSal(s));
   t.cuerpo.appendChild(tr)});
  c.innerHTML='';c.appendChild(t.caja);
 }
@@ -636,6 +658,7 @@ function pasos(r){var est=r.estado;return [est].concat(({Pendiente:['Autorizado'
 function abrir(r,est){
  if(r.guardando){avisar('Espera un momento: aún se está guardando el cambio anterior de esta solicitud.');return}
  ACC={tipo:'sol',r:r};
+ $('dh').hidden=true;$('dh').innerHTML='';$('dhb').hidden=false;$('dhb').onclick=function(){cargarHist($('dh'),pSol(r))};
  $('dt').textContent=est?({Autorizado:'Autorizar',Aprobado:'Aprobar',Rechazado:'Rechazar'}[est]||est)+' solicitud':'Cambiar solicitud';
  $('dd').textContent=r.nombre+' · '+r.dia+' · '+r.seccion+' · Saliente '+r.saliente+' · ahora: '+r.estado;
  var s=$('dse');s.innerHTML='';pasos(r).forEach(function(x){var o=el('option','',x);o.value=x;s.appendChild(o)});s.value=est||r.estado;
@@ -647,6 +670,7 @@ function abrir(r,est){
 function abrirSaliente(s){
  var anular=s.estado!=='Anulado';
  ACC={tipo:'sal',s:s,estado:anular?'Anulado':'Activo'};
+ $('dh').hidden=true;$('dh').innerHTML='';$('dhb').hidden=false;$('dhb').onclick=function(){cargarHist($('dh'),pSal(s))};
  $('dt').textContent=(anular?'Anular ':'Reactivar ')+s.codigo;
  $('dd').textContent=s.nombre+' · generado el '+s.fecha+' · '+s.dias+' día(s)'+(anular?'. Sus solicitudes pendientes se rechazarán solas y se avisará a la persona.':'. Las solicitudes que se rechazaron al anularlo seguirán rechazadas.');
  $('dsl').hidden=true;$('dol').hidden=true;$('dsi').className=colorBoton(anular?'Anulado':'');$('dsi').textContent='Confirmar';
