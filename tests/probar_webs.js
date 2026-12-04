@@ -293,6 +293,57 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     await r.ctx.close();
   }
 
+  // Autorizar varias a la vez (v17)
+  console.log('\n=== Autorizar varias a la vez ===');
+  for (const ancho of ['movil', 'ordenador']) {
+    const ctx = await navegador.newContext({ viewport: ancho === 'movil' ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
+    const p = await ctx.newPage(); const errores = []; let pedido = null;
+    p.on('pageerror', e => errores.push(e.message));
+    await p.route('https://script.google.com/**', async r => {
+      const q = JSON.parse(r.request().postData() || '{}');
+      if (q.accion !== 'autorizar') { const d = DATOS('gestor_ambas'); if (pedido) d.datos.solicitudes.forEach(x => { if (pedido.p.lista.some(y => y.id === x.id)) x.estado = 'Autorizado'; }); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) }); }
+      pedido = q; await new Promise(f => setTimeout(f, 1500));
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, datos: { ok: true, resultados: q.p.lista.map(x => ({ id: x.id, ok: true })), mensaje: q.p.lista.length + ' solicitudes autorizadas.' } }) });
+    });
+    await p.goto(base + '/gestores.html#g=' + CLAVE); await p.waitForFunction(() => /Por autorizar \d+/.test(document.body.innerText) && !/Cargando/.test(document.body.innerText));
+    await p.locator('#c0 .cab-dia', { hasText: '11/12/2026' }).locator('button', { hasText: 'Marcar las 2' }).click();
+    ok(await p.locator('#selAutorizar').isVisible() && await p.locator('#selAutorizar').innerText() === 'Autorizar 2', 'Autorizar varias (' + ancho + '): con pendientes marcadas sale "Autorizar 2"');
+    await p.click('#selAutorizar');
+    ok(/Autorizar 2 solicitudes/.test(await p.locator('#dt').innerText()) && await p.locator('#dsi').innerText() === 'Autorizar 2', 'Autorizar varias (' + ancho + '): pide confirmación');
+    if (ancho === 'movil') await p.screenshot({ path: path.join(CAPTURAS, 'Autorizar_varias_confirmar_movil.png') });
+    const npr = Number(await p.locator('#npr').innerText()), npa = Number(await p.locator('#npa').innerText());
+    const t0 = Date.now(); await p.click('#dsi');
+    await p.waitForFunction(k => Number(document.getElementById('npr').textContent) === k - 2, npr, { timeout: 1000 }).catch(() => {});
+    ok(Number(await p.locator('#npr').innerText()) === npr - 2 && Number(await p.locator('#npa').innerText()) === npa + 2 && Date.now() - t0 < 1000, 'Autorizar varias (' + ancho + '): pasan de Por autorizar a Por aprobar al instante');
+    await p.waitForTimeout(2000);
+    ok(pedido && pedido.accion === 'autorizar' && pedido.p.lista.length === 2 && pedido.p.lista.every(x => x.antes === 'Pendiente'), 'Autorizar varias (' + ancho + '): una sola petición "autorizar" con las dos');
+    ok(Number(await p.locator('#npa').innerText()) === npa + 2, 'Autorizar varias (' + ancho + '): siguen autorizadas tras ponerse al día');
+    // Si se marca alguna que no está pendiente, no se ofrece autorizar
+    await p.click('#pestanas .nav-link[data-v="v4"]');
+    await p.locator('#c4 input.marca').first().check();
+    ok(await p.locator('#selAutorizar').isHidden() && await p.locator('#selRechazar').isVisible(), 'Autorizar varias (' + ancho + '): con una ya autorizada marcada, solo se ofrece rechazar');
+    ok(errores.length === 0, 'Autorizar varias (' + ancho + '): sin errores' + (errores.length ? ' -> ' + errores.join(' | ') : ''));
+    await ctx.close();
+  }
+  // Saldo: por defecto, más disponibles arriba; filtro por sección
+  for (const ancho of ['movil', 'ordenador']) {
+    const r = await abrir(navegador, base, 'gestores.html', CLAVE, DATOS('gestor_ambas'), ancho);
+    const p = r.p; await p.click('#pestanas .nav-link[data-v="v2"]');
+    const nombres = async () => (await p.locator('#c2 tbody tr td:first-child > div:first-child').allInnerTexts());
+    const n0 = await nombres();
+    ok(n0.slice(0, 3).join(',') === 'FRAN,ANA,DANI', 'Saldo (' + ancho + '): por defecto, quien más tiene disponible arriba (' + n0.slice(0, 3).join(',') + ')');
+    if (ancho === 'movil') await p.screenshot({ path: path.join(CAPTURAS, 'Saldo_orden_movil.png') });
+    await p.selectOption('#fs2', '2ª sección');
+    ok((await nombres()).join(',') === 'FRAN,HUGO', 'Saldo (' + ancho + '): filtra por sección');
+    if (ancho === 'ordenador') await p.screenshot({ path: path.join(CAPTURAS, 'Saldo_seccion_ordenador.png') });
+    await p.selectOption('#fs2', '-');
+    ok((await nombres()).join(',') === 'JUAN', 'Saldo (' + ancho + '): "Sin sección en la Plantilla" enseña a quien no la tiene');
+    await p.selectOption('#fs2', ''); await p.selectOption('#or2', 'nombre');
+    ok((await nombres())[0] === 'ANA', 'Saldo (' + ancho + '): también se puede ordenar por nombre');
+    ok(r.errores.length === 0, 'Saldo (' + ancho + '): sin errores');
+    await r.ctx.close();
+  }
+
   // Calendario e informes (v15)
   console.log('\n=== Calendario e informes ===');
   for (const ancho of ['movil', 'ordenador']) {

@@ -138,17 +138,17 @@
     s.estado = p.estado; s.obs = String(p.obs || '').slice(0, 150); guardarBD();
     return { ok: true, mensaje: 'Guardado: ' + s.nombre + ' · ' + es(deIso(s.dia)) + ' → ' + s.estado + '. (En la demo no se envía ningún correo.)' };
   }
-  function rechazarVarias(p) {
+  function cambiarVarias(p, estado) {
     var obs = String(p.obs || '').trim(), res = (p.lista || []).map(function (x) {
       var s = BD.sol.find(function (y) { return y.id === String(x.id); });
       if (!s) return { id: x.id, ok: false, mensaje: 'No se encuentra la solicitud. Recarga la página.' };
       if (s.estado !== x.antes) return { id: x.id, ok: false, mensaje: 'Otra persona la ha cambiado mientras tanto. Recarga la página.' };
-      s.estado = 'Rechazado'; if (obs) s.obs = obs.slice(0, 150);
+      s.estado = estado; if (obs) s.obs = obs.slice(0, 150);
       return { id: x.id, ok: true };
     });
     guardarBD();
     var bien = res.filter(function (r) { return r.ok; }).length;
-    return { ok: bien > 0, resultados: res, mensaje: bien + (bien === 1 ? ' solicitud rechazada.' : ' solicitudes rechazadas.') + ' (En la demo no se envía ningún correo.)' };
+    return { ok: bien > 0, resultados: res, mensaje: bien + (bien === 1 ? ' solicitud ' : ' solicitudes ') + (estado === 'Rechazado' ? 'rechazada' : 'autorizada') + (bien === 1 ? '.' : 's.') + ' (En la demo no se envía ningún correo.)' };
   }
   function cambiarSaliente(p) {
     var s = BD.sal.find(function (x) { return x.codigo === p.codigo; });
@@ -174,7 +174,8 @@
       if (!q.accion) return { ok: true, datos: datosPersonal() };
       if (q.accion === 'datos') return { ok: true, datos: datosGestor() };
       if (q.accion === 'estado') return { ok: true, datos: cambiarEstado(q.p || {}) };
-      if (q.accion === 'rechazar') return { ok: true, datos: rechazarVarias(q.p || {}) };
+      if (q.accion === 'rechazar') return { ok: true, datos: cambiarVarias(q.p || {}, 'Rechazado') };
+      if (q.accion === 'autorizar') return { ok: true, datos: cambiarVarias(q.p || {}, 'Autorizado') };
       if (q.accion === 'saliente') return { ok: true, datos: cambiarSaliente(q.p || {}) };
       if (q.accion === 'cargar') return { ok: true, datos: cargar(q.p || {}) };
       return { ok: false, error: 'Petición no válida.' };
