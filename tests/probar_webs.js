@@ -410,6 +410,46 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
   }
 
   // DEMO con datos inventados: al día con las páginas reales, sin llamadas a Google y con los botones funcionando
+  console.log('\n=== Aviso de privacidad ===');
+  for (const ancho of ['movil', 'ordenador']) {
+    const r = await abrir(navegador, base, 'index.html', CLAVE, DATOS('personal'), ancho);
+    ok(/Tus datos .* solo se usan para gestionar tus salientes/.test(r.texto), 'Personal (' + ancho + '): la primera vez sale el aviso corto de privacidad');
+    ok(await r.p.isVisible('#enlace-priv'), 'Personal (' + ancho + '): enlace "Privacidad" al pie');
+    await r.p.screenshot({ path: path.join(CAPTURAS, 'Privacidad_aviso_' + ancho + '.png') });
+    await r.p.click('button:has-text("Leer el aviso")');
+    const modal = await r.p.locator('[role=dialog][aria-labelledby=priv-t]').innerText();
+    ok(/Protección de datos/.test(modal) && /Responsable/.test(modal) && /Tus derechos/.test(modal) && /aepd\.es/.test(modal), 'Personal (' + ancho + '): el aviso completo se abre con todos los apartados');
+    await r.p.screenshot({ path: path.join(CAPTURAS, 'Privacidad_completo_' + ancho + '.png') });
+    await r.p.keyboard.press('Escape');
+    ok(await r.p.locator('[aria-labelledby=priv-t]').count() === 0, 'Personal (' + ancho + '): se cierra con Escape');
+    await r.p.click('button:has-text("Entendido")');
+    await r.p.reload(); await r.p.waitForFunction(() => /ANA/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+    ok(!/solo se usan para gestionar tus salientes/.test(await r.p.evaluate(() => document.body.innerText)) && await r.p.isVisible('#enlace-priv'), 'Personal (' + ancho + '): tras "Entendido" ya no sale el aviso corto, pero el enlace sigue');
+    ok(r.errores.length === 0 && !r.scrollLateral, 'Personal (' + ancho + '): sin errores ni scroll lateral' + (r.errores.length ? ' -> ' + r.errores.join(' | ') : ''));
+    await r.ctx.close();
+    const g = await abrir(navegador, base, 'gestores.html', CLAVE, DATOS('gestor_ambas'), ancho);
+    ok(await g.p.isVisible('#enlace-priv'), 'Gestores (' + ancho + '): enlace "Privacidad" al pie');
+    await g.p.click('#enlace-priv');
+    ok(/Tus derechos/.test(await g.p.locator('[aria-labelledby=priv-t]').innerText()), 'Gestores (' + ancho + '): abre el aviso');
+    await g.p.click('[aria-labelledby=priv-t] button:has-text("Entendido")');
+    ok(await g.p.locator('[aria-labelledby=priv-t]').count() === 0 && g.errores.length === 0, 'Gestores (' + ancho + '): se cierra, sin errores');
+    await g.ctx.close();
+    // Servidor antiguo (sin aviso): ni enlace ni aviso, y nada se rompe
+    const viejo = DATOS('personal'); delete viejo.datos.privacidad;
+    const v = await abrir(navegador, base, 'index.html', CLAVE, viejo, ancho);
+    ok(!(await v.p.isVisible('#enlace-priv')) && !/solo se usan para gestionar/.test(v.texto) && v.errores.length === 0, 'Personal (' + ancho + '): con el servidor de antes no sale nada y funciona igual');
+    await v.ctx.close();
+  }
+  {
+    const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.route('https://script.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DATOS('gestor_ambas')) }));
+    await p.goto(base + '/gestores.html#g=' + CLAVE); await p.waitForTimeout(1200);
+    const ayuda = await p.evaluate(() => { const d = document.querySelector('#dob'); return d && d.parentElement.innerText; });
+    ok(/Sin datos de salud ni motivos personales/.test(ayuda || ''), 'Gestores: al rechazar o anotar, avisa de no poner datos de salud ni motivos personales');
+    await ctx.close();
+  }
+
   console.log('\n=== Demo ===');
   ok(require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'hacer_demo.js'), '--comprobar']).status === 0, 'La demo está al día con las páginas reales (si no: node tests/hacer_demo.js)');
   for (const ancho of ['movil', 'ordenador']) {

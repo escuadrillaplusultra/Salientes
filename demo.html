@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <script>
 // Los datos se piden nada más abrir, sin esperar a que cargue el diseño.
-var VERSION_WEB='3/12/2026';
+var VERSION_WEB='4/12/2026';
 var VSRV='';function verVersion(r){try{if(r&&r.version)VSRV=String(r.version);var v=document.getElementById('version');if(v)v.textContent='Versión web '+VERSION_WEB+(VSRV?' · servidor '+VSRV:'')}catch(e){}}
 var API='https://script.google.com/macros/s/AKfycbzjyncu66LTYsWSUendF1XraUZ4619lJyGHaRH3suSt1P5mk7BIcwrnSxKHAGsxXt1v5A/exec';
 function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
@@ -134,6 +134,20 @@ function franja(modo,texto,reintentar){var f=document.getElementById('franja');c
 function bloquear(si){var z=document.getElementById(ZONA);z.classList.toggle('bloq',si);z.inert=si;z.setAttribute('aria-busy',si?'true':'false')}
 (function(){var root=document.documentElement;function tema(){root.setAttribute('data-bs-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}tema();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tema)})();
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e}
+// Aviso de privacidad (lo manda el servidor desde la pestaña Privacidad). Enlace al pie.
+var PRIV=null;
+function verPrivacidad(p){try{if(p&&p.length)PRIV=p;var a=document.getElementById('enlace-priv');if(a)a.hidden=!PRIV}catch(e){}}
+function abrirPrivacidad(){if(!PRIV)return;var v=document.createElement('div');v.className='modal-velo';
+ var c=el('div','modal-content bg-body rounded-3 shadow');c.style.maxWidth='560px';c.style.width='100%';c.style.maxHeight='90vh';c.style.overflow='auto';c.setAttribute('role','dialog');c.setAttribute('aria-modal','true');c.setAttribute('aria-labelledby','priv-t');
+ var hd=el('div','modal-header d-flex justify-content-between align-items-center p-3'),t=el('h2','modal-title h5','Protección de datos');t.id='priv-t';hd.appendChild(t);var x=el('button','btn-close');x.type='button';x.setAttribute('aria-label','Cerrar');hd.appendChild(x);c.appendChild(hd);
+ var b=el('div','modal-body small px-3 pt-0 pb-1');PRIV.forEach(function(p){var d=el('p','mb-2');d.appendChild(el('b','',p[0]+': '));d.appendChild(document.createTextNode(p[1]));b.appendChild(d)});c.appendChild(b);
+ var pie=el('div','modal-footer p-3 pt-0'),ok=el('button','btn btn-primary','Entendido');ok.type='button';pie.appendChild(ok);c.appendChild(pie);
+ v.appendChild(c);document.body.appendChild(v);ok.focus();
+ function fuera(){v.remove();document.removeEventListener('keydown',tecla)}function tecla(e){if(e.key==='Escape')fuera()}
+ x.onclick=fuera;ok.onclick=fuera;v.addEventListener('click',function(e){if(e.target===v)fuera()});document.addEventListener('keydown',tecla)}
+function privVisto(){try{return localStorage.getItem('salientes_priv_visto')==='1'}catch(e){return false}}
+function privMarcar(){try{localStorage.setItem('salientes_priv_visto','1')}catch(e){}}
+
 function num(v){return Number(String(v).replace(',','.'))}
 function diaSemana(iso){if(!iso)return '';var d=new Date(iso+'T12:00:00');return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '}
 function titulo(t){var h=el('h2','h6 fw-bold text-uppercase text-body-secondary mb-2',t);h.style.letterSpacing='.05em';return h}
@@ -200,7 +214,7 @@ function pintarCarga(D,hecho){
  var ln=el('label','form-label fw-semibold mb-1','Nº de días');ln.htmlFor='c-dias';c2.appendChild(ln);
  var n=el('select','form-select');n.id='c-dias';for(var k=1;k<=10;k++){var o=el('option','',k);o.value=k;n.appendChild(o)}n.value=CARGA.dias||'1';c2.appendChild(n);c2.appendChild(el('div','form-text','Del 1 al 10.'));
  var wm=el('div','mt-3'),lm=el('label','form-label fw-semibold mb-1','Motivo / servicio');lm.htmlFor='c-motivo';wm.appendChild(lm);
- var m=el('input','form-control');m.id='c-motivo';m.maxLength=150;m.placeholder='Ej.: Guardia, Honores en Palacio…';m.value=CARGA.motivo||'';wm.appendChild(m);b.appendChild(wm);
+ var m=el('input','form-control');m.id='c-motivo';m.maxLength=150;m.placeholder='Ej.: Guardia, Honores en Palacio…';m.value=CARGA.motivo||'';wm.appendChild(m);wm.appendChild(el('div','form-text','Solo el servicio. Sin datos de salud ni motivos personales.'));b.appendChild(wm);
  app.appendChild(card);
  var g=el('button','btn btn-primary btn-lg w-100 shadow-sm mb-1','Cargar saliente');g.type='button';app.appendChild(g);
  app.appendChild(el('div','small text-body-secondary text-center mb-4','Se apunta en la hoja al momento, igual que con el formulario.'));
@@ -223,6 +237,9 @@ var D_HOY='';
 function pintar(D){
  var app=document.getElementById('app');app.innerHTML='';
  if(D.error){var e=el('div','card shadow-sm mt-3'),b=el('div','card-body text-center py-4');b.appendChild(el('h1','h4 fw-bold','No se puede mostrar'));b.appendChild(el('p','text-body-secondary mb-0',D.error));e.appendChild(b);app.appendChild(e);return}
+ verPrivacidad(D.privacidad);
+ if(PRIV&&!privVisto()){var pv=el('div','alert alert-info small d-flex flex-wrap align-items-center gap-2 mb-3');pv.appendChild(el('span','flex-grow-1','🛡️ Tus datos (nombre, sección, correo y días) solo se usan para gestionar tus salientes.'));
+  var pl=el('button','btn btn-sm btn-outline-primary','Leer el aviso');pl.type='button';pl.onclick=abrirPrivacidad;var pk=el('button','btn btn-sm btn-primary','Entendido');pk.type='button';pk.onclick=function(){privMarcar();pv.remove()};pv.appendChild(pl);pv.appendChild(pk);app.appendChild(pv)}
  app.appendChild(el('h1','h3 fw-bold mb-1','Hola, '+D.nombre));
  app.appendChild(el('div','small text-body-secondary mb-3','Datos actualizados a las '+D.actualizado+'. Para ver cambios, vuelve a abrir el enlace.'));
  if(D.saldo){
@@ -281,6 +298,7 @@ function pintar(D){
  });
 })();
 </script>
-<div id="version" class="text-center text-muted small my-3" style="opacity:.6">Versión web 2/12/2026</div>
+<div class="text-center small mt-3"><a href="#" id="enlace-priv" hidden onclick="abrirPrivacidad();return false">Privacidad</a></div>
+<div id="version" class="text-center text-muted small mb-3 mt-1" style="opacity:.6">Versión web 2/12/2026</div>
 <script>verVersion()</script>
 </body></html>

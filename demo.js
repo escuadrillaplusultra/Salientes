@@ -84,6 +84,7 @@
   }
   function filaSaldo(g) { var s = saldo(g[0]); s.nombre = g[0]; return s; }
   function filaSaldoSec(g) { var s = saldo(g[0]); return { nombre: g[0], seccion: SECC[g[1]], generados: s.generados, aprobados: s.aprobados, pendientes: s.pendientes, disponibles: s.disponibles }; }
+  var PRIV_DEMO=[["Responsable", "Unidad de ejemplo (demo)."], ["Para qué", "Llevar la cuenta de los días de saliente: los que se generan, las solicitudes y su autorización y aprobación."], ["Qué datos", "Nombre y apellidos, sección, correo electrónico, los días y lo que se escribe en los formularios. No escribas datos de salud ni motivos personales."], ["Base jurídica", "Base de ejemplo."], ["Quién los ve", "Los gestores de los salientes de la unidad. El cabo de tu sección ve los saldos y los días pedidos de su sección. Se guardan en servicios de Google (Hojas de cálculo, Formularios y Gmail)."], ["Cuánto tiempo", "Mientras estés en la unidad y 12 meses más; después se anonimizan. Lo archivado se borra a los 2 años. Las copias de seguridad semanales se borran solas a las 12 semanas."], ["Tus derechos", "Puedes pedir una copia de tus datos, corregirlos, borrarlos u oponerte, escribiendo a derechos@ejemplo.es. Delegado de Protección de Datos: dpd@ejemplo.es. Si no te atienden, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es)."]];
   var FESTIVOS = [['2026-12-08', 'Inmaculada Concepción'], ['2026-12-25', 'Natividad del Señor'], ['2027-01-01', 'Año Nuevo'], ['2027-01-06', 'Epifanía del Señor'], ['2027-03-19', 'San José'], ['2027-03-25', 'Jueves Santo'], ['2027-03-26', 'Viernes Santo'], ['2027-05-01', 'Fiesta del Trabajo'], ['2027-08-16', 'Lunes siguiente a la Asunción'], ['2027-10-12', 'Fiesta Nacional de España'], ['2027-11-01', 'Todos los Santos'], ['2027-12-06', 'Día de la Constitución'], ['2027-12-08', 'Inmaculada Concepción'], ['2027-12-25', 'Natividad del Señor']].map(function (f) { return { iso: f[0], nombre: f[1] }; });
   function proximosFestivos() { var h = iso(hoy0()), fin = iso(new Date(hoy0().getTime() + 120 * DIA)); return FESTIVOS.filter(function (f) { return f.iso >= h && f.iso <= fin; }).slice(0, 4); }
   function ahora() { var d = new Date(); return es(d) + ' ' + dos(d.getHours()) + ':' + dos(d.getMinutes()); }
@@ -112,7 +113,7 @@
       salientes: BD.sal.filter(function (x) { return x.nombre === YO && x.estado === 'Activo' && x.dias - usados(x.codigo) > 0; }).map(function (x) {
         return { codigo: x.codigo, fecha: es(deIso(x.fecha)), motivo: x.motivo, dias: String(x.dias), quedan: String(x.dias - usados(x.codigo)) };
       }),
-      cabo: cabo, festivos: proximosFestivos(), hoy: iso(hoy0()), actualizado: ahora()
+      cabo: cabo, festivos: proximosFestivos(), privacidad: PRIV_DEMO, hoy: iso(hoy0()), actualizado: ahora()
     };
   }
 
@@ -127,7 +128,7 @@
         return { fila: x.fila, codigo: x.codigo, nombre: x.nombre, fecha: es(deIso(x.fecha)), iso: x.fecha, motivo: x.motivo, dias: String(x.dias),
           restantes: String(x.estado === 'Activo' ? Math.max(0, x.dias - usados(x.codigo)) : 0), seccion: x.seccion, estado: x.estado };
       }),
-      secciones: SECC.slice(), estados: ESTADOS.slice(), festivos: FESTIVOS, hoy: iso(hoy0()), actualizado: ahora()
+      secciones: SECC.slice(), estados: ESTADOS.slice(), festivos: FESTIVOS, privacidad: PRIV_DEMO, hoy: iso(hoy0()), actualizado: ahora()
     };
   }
 

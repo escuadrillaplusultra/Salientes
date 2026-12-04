@@ -268,7 +268,8 @@ body.con-sel .aviso{bottom:calc(130px + env(safe-area-inset-bottom,0px))}
    <p class="small text-body-secondary mb-2" id="dd"></p>
    <div id="dsl" class="mb-2" hidden><label for="dse" class="form-label small">Estado</label><select class="form-select" id="dse"></select></div>
    <div id="dol"><label for="dob" class="form-label small" id="dobl">Observaciones</label>
-   <textarea class="form-control" id="dob" rows="3" placeholder="Opcional. Si rechazas, el motivo le llega por correo."></textarea></div>
+   <textarea class="form-control" id="dob" rows="3" placeholder="Opcional. Si rechazas, el motivo le llega por correo."></textarea>
+   <div class="form-text">Sin datos de salud ni motivos personales: lo lee la persona y queda guardado.</div></div>
   </div>
   <div class="modal-footer"><button class="btn btn-light" id="dno">Cancelar</button><button class="btn btn-primary" id="dsi">Confirmar</button></div>
  </div>
@@ -298,6 +299,18 @@ function llamarApi(cuerpo,ok,mal){fetch(API,{method:'POST',body:JSON.stringify(c
 var K=CLAVE,D=null,ACC=null,OCUPADO=false,SEC=false,GUARDANDO=0;
 function $(i){return document.getElementById(i)}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e}
+// Aviso de privacidad (lo manda el servidor desde la pestaña Privacidad). Enlace al pie.
+var PRIV=null;
+function verPrivacidad(p){try{if(p&&p.length)PRIV=p;var a=document.getElementById('enlace-priv');if(a)a.hidden=!PRIV}catch(e){}}
+function abrirPrivacidad(){if(!PRIV)return;var v=document.createElement('div');v.className='modal-velo';
+ var c=el('div','modal-content bg-body rounded-3 shadow');c.style.maxWidth='560px';c.style.width='100%';c.style.maxHeight='90vh';c.style.overflow='auto';c.setAttribute('role','dialog');c.setAttribute('aria-modal','true');c.setAttribute('aria-labelledby','priv-t');
+ var hd=el('div','modal-header d-flex justify-content-between align-items-center p-3'),t=el('h2','modal-title h5','Protección de datos');t.id='priv-t';hd.appendChild(t);var x=el('button','btn-close');x.type='button';x.setAttribute('aria-label','Cerrar');hd.appendChild(x);c.appendChild(hd);
+ var b=el('div','modal-body small px-3 pt-0 pb-1');PRIV.forEach(function(p){var d=el('p','mb-2');d.appendChild(el('b','',p[0]+': '));d.appendChild(document.createTextNode(p[1]));b.appendChild(d)});c.appendChild(b);
+ var pie=el('div','modal-footer p-3 pt-0'),ok=el('button','btn btn-primary','Entendido');ok.type='button';pie.appendChild(ok);c.appendChild(pie);
+ v.appendChild(c);document.body.appendChild(v);ok.focus();
+ function fuera(){v.remove();document.removeEventListener('keydown',tecla)}function tecla(e){if(e.key==='Escape')fuera()}
+ x.onclick=fuera;ok.onclick=fuera;v.addEventListener('click',function(e){if(e.target===v)fuera()});document.addEventListener('keydown',tecla)}
+
 function sinTildes(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
 function nombreMes(iso){var n=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];return n[Number(iso.slice(5,7))-1]+' '+iso.slice(0,4)}
 function diaSemana(iso){if(!iso)return '';var d=new Date(iso+'T12:00:00');return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '}
@@ -333,6 +346,7 @@ function puedeAutorizar(){return !D.puede||D.puede.autorizar}
 function puedeAprobar(){return !D.puede||D.puede.aprobar}
 function textoPuede(){if(!D.puede)return '';return D.puede.autorizar&&D.puede.aprobar?' (autorizas y apruebas)':D.puede.aprobar?' (apruebas)':' (autorizas)'}
 function pintarTodo(){
+ verPrivacidad(D.privacidad);
  $('act').textContent=D.yo+textoPuede()+' · actualizado a las '+D.actualizado;
  if(!SEC){SEC=true;['fs','fs0','fs4','fs2','calSec'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
  ocultarPestanas();
@@ -680,6 +694,7 @@ $('inExcel').onclick=descargarExcel;$('inPdf').onclick=imprimirInforme;
 if(!K)cargar();
 else huella(K).then(function(h){HUELLA=h;var m=memoLeer(h);if(m){D=m;pintarTodo()}cargar()});
 </script>
-<div id="version" class="text-center text-muted small my-3" style="opacity:.6">Versión web 4/12/2026</div>
+<div class="text-center small mt-3"><a href="#" id="enlace-priv" hidden onclick="abrirPrivacidad();return false">Privacidad</a></div>
+<div id="version" class="text-center text-muted small mb-3 mt-1" style="opacity:.6">Versión web 4/12/2026</div>
 <script>verVersion()</script>
 </body></html>
