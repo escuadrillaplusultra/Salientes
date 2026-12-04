@@ -294,6 +294,49 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
   }
 
   // Autorizar varias a la vez (v17)
+  console.log('\n=== Recorrido de una solicitud o un saliente ===');
+  for (const ancho of ['movil', 'ordenador']) {
+    const ctx = await navegador.newContext({ viewport: ancho === 'movil' ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
+    const p = await ctx.newPage(); const errores = []; const pedidos = [];
+    p.on('pageerror', e => errores.push(e.message));
+    await p.route('https://script.google.com/**', async r => {
+      const q = JSON.parse(r.request().postData() || '{}');
+      if (q.accion !== 'historial') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DATOS('gestor_ambas')) });
+      pedidos.push(q.p); await new Promise(f => setTimeout(f, 300));
+      const lineas = q.p.tipo === 'saliente'
+        ? [{ cuando: '20/11/2026 08:12', que: 'Cargado por el cabo desde su web', quien: 'BEA', detalle: '1 día(s) · 1ª sección' }]
+        : [{ cuando: '02/12/2026 10:14', que: 'Pedida', quien: q.p.nombre, detalle: '' }, { cuando: '02/12/2026 11:30', que: 'Autorizada', quien: 'Gestor Uno', detalle: 'Cubre la guardia Pérez' }, { cuando: '03/12/2026 09:05', que: 'Aprobada', quien: 'Jefe', detalle: '' }];
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, datos: { lineas, total: lineas.length } }) });
+    });
+    await p.goto(base + '/gestores.html#g=' + CLAVE); await p.waitForFunction(() => /Por autorizar \d+/.test(document.body.innerText) && !/Cargando/.test(document.body.innerText));
+    await p.click('button.nav-link[data-v="v1"]');
+    const fila = p.locator('#c1 tr.desplegable').first();
+    const nombre = (await fila.locator('td').nth(1).locator('div').first().innerText()).trim();
+    await fila.locator('td').first().click();
+    await p.waitForSelector('#c1 tr.fila-hist .recorrido');
+    const txt = await p.locator('#c1 tr.fila-hist').innerText();
+    ok(/Pedida/.test(txt) && /Autorizada · Gestor Uno/.test(txt) && /Cubre la guardia Pérez/.test(txt) && /Aprobada · Jefe/.test(txt), 'Recorrido (' + ancho + '): al tocar una solicitud se despliega su recorrido');
+    ok(pedidos[0] && pedidos[0].tipo === 'solicitud' && pedidos[0].nombre === nombre && pedidos[0].dia && pedidos[0].saliente, 'Recorrido (' + ancho + '): pide el de esa solicitud (' + JSON.stringify(pedidos[0]) + ')');
+    if (ancho === 'movil') await p.screenshot({ path: path.join(CAPTURAS, 'Recorrido_solicitud_movil.png') });
+    else await p.screenshot({ path: path.join(CAPTURAS, 'Recorrido_solicitud_ordenador.png') });
+    await fila.locator('td').first().click();
+    ok(await p.locator('#c1 tr.fila-hist').count() === 0, 'Recorrido (' + ancho + '): al volver a tocar se pliega');
+    await fila.locator('td').first().click(); await p.waitForSelector('#c1 tr.fila-hist .recorrido');
+    ok(pedidos.length === 1, 'Recorrido (' + ancho + '): la segunda vez no vuelve a pedirlo');
+    await fila.locator('button', { hasText: 'Cambiar' }).click();
+    ok(!(await p.isVisible('#dh')) && await p.isVisible('#dhb'), 'Recorrido (' + ancho + '): en la ventana de cambiar hay "Ver recorrido"');
+    await p.click('#dhb'); await p.waitForSelector('#dh .recorrido');
+    ok(/Pedida/.test(await p.locator('#dh').innerText()), 'Recorrido (' + ancho + '): y se ve dentro de la ventana');
+    await p.click('#dno');
+    await p.click('button.nav-link[data-v="v3"]');
+    const fs = p.locator('#c3 tr.desplegable').first();
+    await fs.locator('td').first().click(); await p.waitForSelector('#c3 tr.fila-hist .recorrido');
+    ok(/Cargado por el cabo desde su web · BEA/.test(await p.locator('#c3 tr.fila-hist').innerText()) && pedidos[pedidos.length - 1].tipo === 'saliente', 'Recorrido (' + ancho + '): en Salientes, quién lo cargó');
+    if (ancho === 'movil') await p.screenshot({ path: path.join(CAPTURAS, 'Recorrido_saliente_movil.png') });
+    ok(errores.length === 0, 'Recorrido (' + ancho + '): sin errores' + (errores.length ? ' -> ' + errores.join(' | ') : ''));
+    await ctx.close();
+  }
+
   console.log('\n=== Autorizar varias a la vez ===');
   for (const ancho of ['movil', 'ordenador']) {
     const ctx = await navegador.newContext({ viewport: ancho === 'movil' ? { width: 390, height: 844 } : { width: 1280, height: 900 } });
@@ -410,6 +453,46 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
   }
 
   // DEMO con datos inventados: al día con las páginas reales, sin llamadas a Google y con los botones funcionando
+  console.log('\n=== Aviso de privacidad ===');
+  for (const ancho of ['movil', 'ordenador']) {
+    const r = await abrir(navegador, base, 'index.html', CLAVE, DATOS('personal'), ancho);
+    ok(/Tus datos .* solo se usan para gestionar tus salientes/.test(r.texto), 'Personal (' + ancho + '): la primera vez sale el aviso corto de privacidad');
+    ok(await r.p.isVisible('#enlace-priv'), 'Personal (' + ancho + '): enlace "Privacidad" al pie');
+    await r.p.screenshot({ path: path.join(CAPTURAS, 'Privacidad_aviso_' + ancho + '.png') });
+    await r.p.click('button:has-text("Leer el aviso")');
+    const modal = await r.p.locator('[role=dialog][aria-labelledby=priv-t]').innerText();
+    ok(/Protección de datos/.test(modal) && /Responsable/.test(modal) && /Tus derechos/.test(modal) && /aepd\.es/.test(modal), 'Personal (' + ancho + '): el aviso completo se abre con todos los apartados');
+    await r.p.screenshot({ path: path.join(CAPTURAS, 'Privacidad_completo_' + ancho + '.png') });
+    await r.p.keyboard.press('Escape');
+    ok(await r.p.locator('[aria-labelledby=priv-t]').count() === 0, 'Personal (' + ancho + '): se cierra con Escape');
+    await r.p.click('button:has-text("Entendido")');
+    await r.p.reload(); await r.p.waitForFunction(() => /ANA/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+    ok(!/solo se usan para gestionar tus salientes/.test(await r.p.evaluate(() => document.body.innerText)) && await r.p.isVisible('#enlace-priv'), 'Personal (' + ancho + '): tras "Entendido" ya no sale el aviso corto, pero el enlace sigue');
+    ok(r.errores.length === 0 && !r.scrollLateral, 'Personal (' + ancho + '): sin errores ni scroll lateral' + (r.errores.length ? ' -> ' + r.errores.join(' | ') : ''));
+    await r.ctx.close();
+    const g = await abrir(navegador, base, 'gestores.html', CLAVE, DATOS('gestor_ambas'), ancho);
+    ok(await g.p.isVisible('#enlace-priv'), 'Gestores (' + ancho + '): enlace "Privacidad" al pie');
+    await g.p.click('#enlace-priv');
+    ok(/Tus derechos/.test(await g.p.locator('[aria-labelledby=priv-t]').innerText()), 'Gestores (' + ancho + '): abre el aviso');
+    await g.p.click('[aria-labelledby=priv-t] button:has-text("Entendido")');
+    ok(await g.p.locator('[aria-labelledby=priv-t]').count() === 0 && g.errores.length === 0, 'Gestores (' + ancho + '): se cierra, sin errores');
+    await g.ctx.close();
+    // Servidor antiguo (sin aviso): ni enlace ni aviso, y nada se rompe
+    const viejo = DATOS('personal'); delete viejo.datos.privacidad;
+    const v = await abrir(navegador, base, 'index.html', CLAVE, viejo, ancho);
+    ok(!(await v.p.isVisible('#enlace-priv')) && !/solo se usan para gestionar/.test(v.texto) && v.errores.length === 0, 'Personal (' + ancho + '): con el servidor de antes no sale nada y funciona igual');
+    await v.ctx.close();
+  }
+  {
+    const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+    const p = await ctx.newPage();
+    await p.route('https://script.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DATOS('gestor_ambas')) }));
+    await p.goto(base + '/gestores.html#g=' + CLAVE); await p.waitForTimeout(1200);
+    const ayuda = await p.evaluate(() => { const d = document.querySelector('#dob'); return d && d.parentElement.innerText; });
+    ok(/Sin datos de salud ni motivos personales/.test(ayuda || ''), 'Gestores: al rechazar o anotar, avisa de no poner datos de salud ni motivos personales');
+    await ctx.close();
+  }
+
   console.log('\n=== Demo ===');
   ok(require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'hacer_demo.js'), '--comprobar']).status === 0, 'La demo está al día con las páginas reales (si no: node tests/hacer_demo.js)');
   for (const ancho of ['movil', 'ordenador']) {

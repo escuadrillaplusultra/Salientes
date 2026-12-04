@@ -112,6 +112,36 @@
     "iso": "2027-01-01",
     "nombre": "Año Nuevo"
    }
+  ],
+  "privacidad": [
+   [
+    "Responsable",
+    "Unidad de ejemplo."
+   ],
+   [
+    "Para qué",
+    "Llevar la cuenta de los días de saliente: los que se generan, las solicitudes y su autorización y aprobación."
+   ],
+   [
+    "Qué datos",
+    "Nombre y apellidos, sección, correo electrónico, los días y lo que se escribe en los formularios. No escribas datos de salud ni motivos personales."
+   ],
+   [
+    "Base jurídica",
+    "Base de ejemplo."
+   ],
+   [
+    "Quién los ve",
+    "Los gestores de los salientes de la unidad. El cabo de tu sección ve los saldos y los días pedidos de su sección. Se guardan en servicios de Google (Hojas de cálculo, Formularios y Gmail)."
+   ],
+   [
+    "Cuánto tiempo",
+    "Mientras estés en la unidad y 12 meses más; después se anonimizan. Lo archivado se borra a los 2 años. Las copias de seguridad semanales se borran solas a las 12 semanas."
+   ],
+   [
+    "Tus derechos",
+    "Puedes pedir una copia de tus datos, corregirlos, borrarlos u oponerte, escribiendo a derechos@ejemplo.es. Delegado de Protección de Datos: dpd@ejemplo.es. Si no te atienden, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es)."
+   ]
   ]
  }
 }
