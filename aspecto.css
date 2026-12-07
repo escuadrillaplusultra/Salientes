@@ -105,3 +105,12 @@ h1,h2,h3,h4,h5,h6,.h1,.h2,.h3,.h4,.h5,.h6{font-family:var(--letra-c);letter-spac
 @media print{.cabecera{border-bottom:0}.cuad-saldo .dato.dest{background:none!important;color:#000!important}}
 [data-bs-theme="dark"] .btn-outline-primary{--bs-btn-color:#C9CEFF;--bs-btn-border-color:#6B74E0;--bs-btn-hover-bg:#3b45c9;--bs-btn-hover-border-color:#3b45c9;--bs-btn-hover-color:#fff}
 [data-bs-theme="dark"] .btn-primary{--bs-btn-bg:#3b45c9;--bs-btn-border-color:#3b45c9}
+/* Anulaciones pedidas por la persona */
+.est-Anulada{background:#e3e4ec;color:#33364d}
+[data-bs-theme="dark"] .est-Anulada{background:#3a3d52;color:#e3e4ec}
+.list-group-item:has(.est-Anulada),.tarjeta-sol:has(.est-Anulada){border-left-color:#7d8096}
+.aviso-anul{color:var(--c-Autorizado);font-weight:600}
+.btn-anular{color:var(--c-Rechazado);text-decoration:none;font-weight:600}
+.btn-anular:hover,.btn-anular:focus-visible{text-decoration:underline;color:var(--c-Rechazado)}
+.est-pedida{background:#fde2cc;color:#7a3d00;border:1px dashed #D9730D}
+[data-bs-theme="dark"] .est-pedida{background:#4a2e14;color:#ffd8a8}
