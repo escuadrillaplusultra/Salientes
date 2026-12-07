@@ -1,0 +1,107 @@
+/* Aspecto de las dos webs (personal y gestores). Solo estilo: no cambia ninguna función.
+   Letra: Barlow y Barlow Semi Condensed (licencia SIL OFL), servidas desde fuentes/. */
+@font-face{font-family:"Barlow";font-weight:400;font-style:normal;font-display:swap;src:url(fuentes/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url(fuentes/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url(fuentes/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-style:normal;font-display:swap;src:url(fuentes/barlow-semi-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-style:normal;font-display:swap;src:url(fuentes/barlow-semi-condensed-latin-700-normal.woff2) format("woff2")}
+
+:root{
+ --real:#0B1087; --noche:#060A52; --oro:#C9A23A; --oro-texto:#7A5C0E;
+ --papel:#EDEFF5; --tinta:#14183D; --linea:#D3D7E6; --sup:#fff;
+ --letra:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --letra-c:"Barlow Semi Condensed","Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+ --bs-body-font-family:var(--letra); --bs-body-bg:var(--papel); --bs-body-color:var(--tinta);
+ --bs-border-color:var(--linea); --bs-secondary-color:#565C7D; --bs-tertiary-bg:#E4E7F0;
+ --bs-border-radius:.5rem; --bs-border-radius-lg:.75rem;
+ --c-Pendiente:#C99A06; --c-Autorizado:#D9730D; --c-Aprobado:#1E7A46; --c-Rechazado:#B42318; --c-Activo:#1E7A46; --c-Anulado:#B42318;
+}
+[data-bs-theme="dark"]{
+ --noche:#05072E; --oro:#D9B44A; --oro-texto:#E3C66E;
+ --papel:#0E1022; --tinta:#E6E8F4; --linea:#2A2E4D; --sup:#171A33;
+ --bs-body-bg:var(--papel); --bs-body-color:var(--tinta); --bs-border-color:var(--linea);
+ --bs-secondary-color:#A3A8C7; --bs-tertiary-bg:#1D2140;
+}
+body{font-family:var(--letra);font-size:1rem;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5,h6,.h1,.h2,.h3,.h4,.h5,.h6{font-family:var(--letra-c);letter-spacing:.005em;color:var(--tinta)}
+
+/* Cabecera: el escudo sobre azul noche, cerrada por un filo dorado */
+.cabecera{background:var(--real);border-bottom:3px solid var(--oro)}
+.cabecera img{max-width:760px}
+.barra{background:var(--sup);border-bottom:1px solid var(--linea)}
+.barra-tit h1{font-size:1.5rem;font-weight:700}
+
+/* Títulos de apartado: frase normal, sin mayúsculas forzadas */
+#app h2.text-uppercase{text-transform:none!important;letter-spacing:0!important;font-size:1.15rem;color:var(--tinta)!important;margin-top:.5rem}
+#app > h1{font-size:1.75rem;font-weight:700;line-height:1.15}
+
+/* Saldo: "Disponibles" es la placa principal; el resto, una tira de tres */
+.tel .cuad-saldo{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0;border:1px solid var(--linea);border-radius:.9rem;overflow:hidden;background:var(--sup)}
+.cuad-saldo .dato{border:0;border-radius:0;box-shadow:none!important;background:var(--sup)}
+.cuad-saldo .dato + .dato:not(.dest){border-left:1px solid var(--linea)}
+.cuad-saldo .dato.dest + .dato{border-left:0}
+.cuad-saldo .dato .card-body{padding:.8rem .5rem!important}
+.cuad-saldo .dato .valor{font-family:var(--letra-c);font-weight:700;font-size:1.9rem}
+.cuad-saldo .dato .etq{font-size:.85rem}
+.cuad-saldo .dato.dest{grid-column:1/-1;background:var(--noche);color:#fff;text-align:left;position:relative}
+.cuad-saldo .dato.dest .card-body{display:flex;align-items:baseline;gap:.75rem;padding:1.1rem 1.25rem!important;border-bottom:3px solid var(--oro)}
+.cuad-saldo .dato.dest .valor{font-size:4.25rem;line-height:.9;color:#fff}
+.cuad-saldo .dato.dest .etq{font-family:var(--letra-c);font-weight:600;font-size:1.25rem;color:var(--oro)}
+@container (min-width:601px){
+ .tel .cuad-saldo{grid-template-columns:1.6fr repeat(3,minmax(0,1fr))!important}
+ .cuad-saldo .dato.dest{grid-column:auto}
+ .cuad-saldo .dato.dest .card-body{border-bottom:0;border-right:3px solid var(--oro);height:100%;align-items:center}
+ .cuad-saldo .dato .card-body{display:flex;flex-direction:column;justify-content:center;height:100%}
+}
+
+/* Botones */
+.btn{font-family:var(--letra-c);font-weight:600;letter-spacing:.01em;--bs-btn-border-radius:.55rem}
+.btn-lg{--bs-btn-font-size:1.15rem;--bs-btn-padding-y:.7rem;--bs-btn-border-radius:.7rem}
+.btn-primary{--bs-btn-bg:var(--real);--bs-btn-border-color:var(--real)}
+.btn.shadow-sm{box-shadow:none!important}
+.btn-primary.btn-lg{box-shadow:inset 0 -3px 0 var(--oro)!important}
+.btn-sm{--bs-btn-border-radius:.45rem}
+
+/* Listas y tarjetas: filo de color a la izquierda según el estado */
+.list-group,.card{--bs-list-group-border-color:var(--linea);--bs-card-border-color:var(--linea);border-radius:.75rem}
+.list-group.shadow-sm,.card.shadow-sm,.card.shadow{box-shadow:none!important}
+.list-group-item{border-left:4px solid transparent}
+.list-group-item:has(.est-Pendiente),.tarjeta-sol:has(.est-Pendiente){border-left-color:var(--c-Pendiente)}
+.list-group-item:has(.est-Autorizado),.tarjeta-sol:has(.est-Autorizado){border-left-color:var(--c-Autorizado)}
+.list-group-item:has(.est-Aprobado),.tarjeta-sol:has(.est-Aprobado),.list-group-item:has(.est-Activo){border-left-color:var(--c-Aprobado)}
+.list-group-item:has(.est-Rechazado),.tarjeta-sol:has(.est-Rechazado),.list-group-item:has(.est-Anulado){border-left-color:var(--c-Rechazado)}
+.tarjeta-sol{border-left-width:4px}
+.tarjeta-sol .nombre{font-family:var(--letra-c);font-weight:700;font-size:1.15rem}
+.est{font-family:var(--letra-c);font-weight:600;font-size:.82rem;border-radius:.35rem!important;padding:.3em .55em}
+.progress{height:5px;background:var(--bs-tertiary-bg)}
+.progress-bar{background:var(--real)}
+[data-bs-theme="dark"] .progress-bar{background:var(--oro)}
+
+/* Pestañas de gestores: subrayado dorado en la activa */
+.nav-pills{gap:0;border-bottom:0;--bs-nav-pills-border-radius:0;--bs-nav-pills-link-active-bg:transparent;scrollbar-width:none}
+.nav-pills::-webkit-scrollbar{display:none}
+.nav-pills .nav-link{font-family:var(--letra-c);font-weight:600;font-size:1.02rem;color:var(--bs-secondary-color);padding:.55rem .85rem .6rem;border-bottom:3px solid transparent;background:none}
+.nav-pills .nav-link:hover{color:var(--tinta)}
+.nav-pills .nav-link.active,[data-bs-theme="dark"] .nav-pills .nav-link.active{background:none;color:var(--tinta);border-bottom-color:var(--oro)}
+.nav-pills .nav-link .badge,.nav-pills .nav-link:not(.active) .badge{background:var(--real);color:#fff;font-family:var(--letra);border-radius:.35rem}
+[data-bs-theme="dark"] .nav-pills .nav-link .badge{background:#3b45c9}
+.barra .contenedor.pb-2{padding-bottom:0!important}
+
+/* Formularios, tablas y avisos */
+.form-control,.form-select{border-color:var(--linea);border-radius:.55rem;min-height:2.75rem}
+.table{--bs-table-bg:var(--sup)}
+.table th{font-family:var(--letra-c);text-transform:none;letter-spacing:0;font-size:.9rem;color:var(--bs-secondary-color)}
+.cab-dia{font-family:var(--letra-c);font-size:1rem;color:var(--tinta)}
+.alert{border-radius:.75rem}
+.alert-secondary{background:transparent;border:1px dashed var(--linea);color:var(--bs-secondary-color)}
+.alert-info{background:var(--sup);border:1px solid var(--linea);border-left:4px solid var(--real);color:var(--tinta)}
+.franja{font-family:var(--letra-c);font-size:1.02rem;background:var(--noche);box-shadow:none;border-bottom:2px solid var(--oro)}
+.franja.ok{border-bottom-color:transparent}.franja.mal{border-bottom-color:transparent}
+:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+.carga-inicial .spinner-border{color:var(--real)}
+.modal-content{border-radius:.9rem;border:0}
+.modal-title{font-family:var(--letra-c);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important}}
+@media print{.cabecera{border-bottom:0}.cuad-saldo .dato.dest{background:none!important;color:#000!important}}
+[data-bs-theme="dark"] .btn-outline-primary{--bs-btn-color:#C9CEFF;--bs-btn-border-color:#6B74E0;--bs-btn-hover-bg:#3b45c9;--bs-btn-hover-border-color:#3b45c9;--bs-btn-hover-color:#fff}
+[data-bs-theme="dark"] .btn-primary{--bs-btn-bg:#3b45c9;--bs-btn-border-color:#3b45c9}
