@@ -170,7 +170,7 @@ function pedirAnular(r){
  var hd=el('div','modal-header d-flex justify-content-between align-items-center p-3'),t=el('h2','modal-title h5',directa?'¿Anular esta solicitud?':'¿Pedir que se anule?');t.id='anul-t';hd.appendChild(t);var x=el('button','btn-close');x.type='button';x.setAttribute('aria-label','Cerrar');hd.appendChild(x);c.appendChild(hd);
  var b=el('div','modal-body px-3 pt-0 pb-1');
  b.appendChild(el('div','fw-semibold',diaSemana(r.iso)+r.dia+' · Saliente '+r.saliente));
- b.appendChild(el('p','small text-body-secondary mt-2 mb-2',directa?'Está pendiente: se anula ahora mismo y los días vuelven a tu saldo. Se avisa a los gestores.'
+ b.appendChild(el('p','small text-body-secondary mt-2 mb-2',directa?'Está pendiente: se anula ahora mismo y los días vuelven a tu saldo.'
   :'Está '+r.estado.toLowerCase()+'. Se avisa a los gestores y la anulación queda pedida hasta que uno la confirme. Te llegará un correo.'));
  var lm=el('label','form-label small fw-semibold mb-1','Motivo (opcional)');lm.htmlFor='anul-m';b.appendChild(lm);
  var m=el('input','form-control form-control-sm');m.id='anul-m';m.maxLength=150;m.placeholder='Ej.: me cambian el servicio';b.appendChild(m);
