@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <script>
 // Los datos se piden nada más abrir, sin esperar a que cargue el diseño.
-var VERSION_WEB='4/12/2026';
+var VERSION_WEB='7/12/2026';
 var VSRV='';function verVersion(r){try{if(r&&r.version)VSRV=String(r.version);var v=document.getElementById('version');if(v)v.textContent='Versión web '+VERSION_WEB+(VSRV?' · servidor '+VSRV:'')}catch(e){}}
 var API='https://script.google.com/macros/s/AKfycbzjyncu66LTYsWSUendF1XraUZ4619lJyGHaRH3suSt1P5mk7BIcwrnSxKHAGsxXt1v5A/exec';
 function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
@@ -153,12 +153,45 @@ function privMarcar(){try{localStorage.setItem('salientes_priv_visto','1')}catch
 function num(v){return Number(String(v).replace(',','.'))}
 function diaSemana(iso){if(!iso)return '';var d=new Date(iso+'T12:00:00');return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '}
 function titulo(t){var h=el('h2','h6 fw-bold text-uppercase text-body-secondary mb-2',t);h.style.letterSpacing='.05em';return h}
-function filaSol(r){
+function filaSol(r,conAnular){
  var f=el('div','list-group-item d-flex justify-content-between align-items-start gap-2 py-3'),i=el('div');
  i.appendChild(el('div','fw-semibold',diaSemana(r.iso)+r.dia));
  i.appendChild(el('div','small text-body-secondary','Saliente '+r.saliente+(r.motivo?' · Motivo: '+r.motivo:'')));
- f.appendChild(i);f.appendChild(el('span','badge rounded-pill est est-'+r.estado,r.estado));return f}
-function lista(arr,vacio,cl){var c=el('div','list-group shadow-sm '+(cl||''));if(!arr.length)c.appendChild(el('div','list-group-item vacio',vacio));arr.forEach(function(r){c.appendChild(filaSol(r))});return c}
+ if(r.anulacionPedida)i.appendChild(el('div','small aviso-anul mt-1','⏳ Anulación pedida: falta que la revise un gestor'));
+ else if(conAnular&&r.id&&r.estado!=='Rechazado'){var an=el('button','btn btn-link btn-sm px-0 py-0 mt-1 btn-anular','Anular esta solicitud');an.type='button';an.onclick=function(){pedirAnular(r)};i.appendChild(an)}
+ var est=r.anulada?'Anulada':r.estado;
+ f.appendChild(i);f.appendChild(el('span','badge rounded-pill est est-'+est,est));return f}
+function lista(arr,vacio,cl,conAnular){var c=el('div','list-group shadow-sm '+(cl||''));if(!arr.length)c.appendChild(el('div','list-group-item vacio',vacio));arr.forEach(function(r){c.appendChild(filaSol(r,conAnular))});return c}
+// Anular una solicitud propia. Pendiente: se anula al momento. Autorizada o aprobada: queda pedida hasta que un gestor la revise.
+function pedirAnular(r){
+ var directa=r.estado==='Pendiente';
+ var v=document.createElement('div');v.className='modal-velo';
+ var c=el('div','modal-content bg-body rounded-3 shadow');c.style.maxWidth='480px';c.style.width='100%';c.setAttribute('role','dialog');c.setAttribute('aria-modal','true');c.setAttribute('aria-labelledby','anul-t');
+ var hd=el('div','modal-header d-flex justify-content-between align-items-center p-3'),t=el('h2','modal-title h5',directa?'¿Anular esta solicitud?':'¿Pedir que se anule?');t.id='anul-t';hd.appendChild(t);var x=el('button','btn-close');x.type='button';x.setAttribute('aria-label','Cerrar');hd.appendChild(x);c.appendChild(hd);
+ var b=el('div','modal-body px-3 pt-0 pb-1');
+ b.appendChild(el('div','fw-semibold',diaSemana(r.iso)+r.dia+' · Saliente '+r.saliente));
+ b.appendChild(el('p','small text-body-secondary mt-2 mb-2',directa?'Está pendiente: se anula ahora mismo y los días vuelven a tu saldo. Se avisa a los gestores.'
+  :'Está '+r.estado.toLowerCase()+'. Se avisa a los gestores y la anulación queda pedida hasta que uno la confirme. Te llegará un correo.'));
+ var lm=el('label','form-label small fw-semibold mb-1','Motivo (opcional)');lm.htmlFor='anul-m';b.appendChild(lm);
+ var m=el('input','form-control form-control-sm');m.id='anul-m';m.maxLength=150;m.placeholder='Ej.: me cambian el servicio';b.appendChild(m);
+ b.appendChild(el('div','form-text mb-2','Sin datos de salud ni motivos personales.'));
+ var err=el('div','alert alert-danger small py-2 mb-0');err.setAttribute('role','alert');err.hidden=true;b.appendChild(err);c.appendChild(b);
+ var pie=el('div','modal-footer p-3 pt-2 d-flex gap-2 justify-content-end'),no=el('button','btn btn-outline-secondary','No, dejarla');no.type='button';
+ var si=el('button','btn btn-danger',directa?'Sí, anular':'Sí, pedir anulación');si.type='button';pie.appendChild(no);pie.appendChild(si);c.appendChild(pie);
+ v.appendChild(c);document.body.appendChild(v);no.focus();
+ function fuera(){v.remove();document.removeEventListener('keydown',tecla)}function tecla(e){if(e.key==='Escape'&&!si.disabled)fuera()}
+ x.onclick=fuera;no.onclick=fuera;v.addEventListener('click',function(e){if(e.target===v&&!si.disabled)fuera()});document.addEventListener('keydown',tecla);
+ si.onclick=function(){
+  err.hidden=true;si.disabled=no.disabled=x.disabled=true;si.innerHTML='';var sp=el('span','spinner-border spinner-border-sm me-2');sp.setAttribute('aria-hidden','true');si.appendChild(sp);si.appendChild(document.createTextNode('Enviando…'));
+  var mal=function(t){si.disabled=no.disabled=x.disabled=false;si.textContent=directa?'Sí, anular':'Sí, pedir anulación';err.textContent=t;err.hidden=false};
+  fetch(API,{method:'POST',body:JSON.stringify({accion:'anular',clave:CLAVE,p:{hoja:r.hoja,fila:r.fila,id:r.id,motivo:m.value.trim()}})})
+   .then(function(q){return q.json()})
+   .then(function(q){var d=q&&q.ok&&q.datos;if(!d)return mal((q&&q.error)||'No se ha podido. Inténtalo de nuevo.');if(!d.ok)return mal(d.mensaje);
+    memoBorrar();if(d.estado==='Anulada'){r.estado='Rechazado';r.anulada=true;if(DATOS&&DATOS.saldo){var dp=num(DATOS.saldo.disponibles),pe=num(DATOS.saldo.pendientes);if(!isNaN(dp))DATOS.saldo.disponibles=String(dp+1);if(pe>0)DATOS.saldo.pendientes=String(pe-1)}}else r.anulacionPedida=true;
+    fuera();if(DATOS)pintar(DATOS);franja('ok',d.mensaje)})
+   .catch(function(){mal('No se ha podido confirmar. Antes de repetirlo, vuelve a abrir el enlace y mira si ya aparece anulada.')});
+ };
+}
 function pintarCabo(app,C){
  var z=el('div','cabo-sep');
  z.appendChild(el('h1','h4 fw-bold mb-1','Mi gente · '+C.seccion));
@@ -236,8 +269,9 @@ function pintarCarga(D,hecho){
  };
 }
 var D_HOY='';
+var DATOS=null;
 function pintar(D){
- var app=document.getElementById('app');app.innerHTML='';
+ var app=document.getElementById('app');app.innerHTML='';if(!D.error)DATOS=D;
  if(D.error){var e=el('div','card shadow-sm mt-3'),b=el('div','card-body text-center py-4');b.appendChild(el('h1','h4 fw-bold','No se puede mostrar'));b.appendChild(el('p','text-body-secondary mb-0',D.error));e.appendChild(b);app.appendChild(e);return}
  verPrivacidad(D.privacidad);
  if(PRIV&&!privVisto()){var pv=el('div','alert alert-info small d-flex flex-wrap align-items-center gap-2 mb-3');pv.appendChild(el('span','flex-grow-1','🛡️ Tus datos (nombre, sección, correo y días) solo se usan para gestionar tus salientes.'));
@@ -266,7 +300,7 @@ function pintar(D){
  var prox=D.solicitudes.filter(function(r){return !r.iso||r.iso>=D.hoy}).sort(orden);
  var pas=D.solicitudes.filter(function(r){return r.iso&&r.iso<D.hoy}).sort(function(a,b){return orden(b,a)});
  app.appendChild(titulo('Mis próximas solicitudes'));
- app.appendChild(lista(prox,'No tienes solicitudes para los próximos días.','mb-3'));
+ app.appendChild(lista(prox,'No tienes solicitudes para los próximos días.','mb-3',true));
  if(pas.length){var det=el('details','mb-4'),sm=el('summary','text-body-secondary small mb-2','Solicitudes anteriores ('+pas.length+')');sm.style.cursor='pointer';det.appendChild(sm);det.appendChild(lista(pas,''));app.appendChild(det)}
  app.appendChild(titulo('Salientes con días por disfrutar'));
  var c=el('div','list-group shadow-sm mb-4');

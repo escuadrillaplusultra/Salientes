@@ -4,7 +4,7 @@
  * Google y no se toca ninguna hoja real. Los cambios se guardan solo en este navegador (botón "Reiniciar demo"). */
 (function () {
   'use strict';
-  var GUARDADO = 'salientes_demo_v1';
+  var GUARDADO = 'salientes_demo_v2';
   var CLAVE = 'd'.repeat(32);
   var GESTORES = /gestores/.test(location.pathname);
   var YO = 'LAURA MARTÍN';
@@ -63,6 +63,14 @@
       var su = sal.find(function (x) { return x.nombre === nom; });
       sol.push({ id: String(1800000000000 + i), nombre: nom, seccion: su.seccion, dia: iso(laborable(h, 3 + i)), saliente: su.codigo, estado: i === 2 ? 'Autorizado' : 'Pendiente', obs: '' });
     });
+    // Anulaciones: una pedida (aprobada, de otra persona) y una ya anulada
+    var hoyTxt = es(h), otra = sol.find(function (x) { return x.nombre !== YO && x.estado === 'Aprobado' && x.dia >= iso(h); });
+    if (otra) otra.obs = 'Anulación pedida (' + hoyTxt + '): me cambian el servicio';
+    var mi = sal.find(function (x) { return x.nombre === YO; });
+    if (mi) {
+      sol.push({ id: String(1800000000010), nombre: YO, seccion: mi.seccion, dia: iso(laborable(h, 6)), saliente: mi.codigo, estado: 'Aprobado', obs: '' });
+      sol.push({ id: String(1800000000011), nombre: YO, seccion: mi.seccion, dia: iso(laborable(h, 9)), saliente: mi.codigo, estado: 'Pendiente', obs: '' });
+    }
     return { sal: sal, sol: sol, siguiente: n + 1 };
   }
 
@@ -117,7 +125,11 @@
     }
     return {
       nombre: YO,
-      solicitudes: mios.map(function (x) { return { dia: es(deIso(x.dia)), iso: x.dia, saliente: x.saliente, estado: x.estado, motivo: x.obs }; }),
+      solicitudes: mios.map(function (x) {
+        var anulada = x.estado === 'Rechazado' && /^Anulada/.test(x.obs);
+        return { hoja: 'Disfrute ' + x.seccion, fila: Number(x.id), id: x.id, dia: es(deIso(x.dia)), iso: x.dia, saliente: x.saliente, estado: x.estado,
+          anulada: anulada, anulacionPedida: x.estado !== 'Rechazado' && /^Anulación pedida/.test(x.obs), motivo: x.estado === 'Rechazado' && !anulada ? x.obs : '' };
+      }),
       saldo: saldo(YO),
       salientes: BD.sal.filter(function (x) { return x.nombre === YO && x.estado === 'Activo' && x.dias - usados(x.codigo) > 0; }).map(function (x) {
         return { codigo: x.codigo, fecha: es(deIso(x.fecha)), motivo: x.motivo, dias: String(x.dias), quedan: String(x.dias - usados(x.codigo)) };
@@ -147,6 +159,26 @@
     if (s.estado !== p.antes) return { ok: false, mensaje: 'Otra persona la ha cambiado mientras tanto. Recarga la página.' };
     s.estado = p.estado; s.obs = String(p.obs || '').slice(0, 150); guardarBD();
     return { ok: true, mensaje: 'Guardado: ' + s.nombre + ' · ' + es(deIso(s.dia)) + ' → ' + s.estado + '. (En la demo no se envía ningún correo.)' };
+  }
+  function anular(p) {
+    var s = BD.sol.find(function (x) { return x.id === String(p.id) && x.nombre === YO; });
+    if (!s) return { ok: false, mensaje: 'Esa solicitud ya no está. Recarga la página.' };
+    if (s.estado === 'Rechazado') return { ok: false, mensaje: 'Esa solicitud ya está anulada o rechazada.' };
+    if (/^Anulación pedida/.test(s.obs)) return { ok: false, mensaje: 'Ya has pedido anularla.' };
+    var m = String(p.motivo || '').trim().slice(0, 150), extra = m ? ': ' + m : '';
+    if (s.estado === 'Pendiente') { s.estado = 'Rechazado'; s.obs = 'Anulada por la persona (' + es(hoy0()) + ')' + extra; guardarBD();
+      return { ok: true, estado: 'Anulada', mensaje: 'Solicitud anulada. Los días vuelven a tu saldo. (En la demo no se envía ningún correo.)' }; }
+    s.obs = 'Anulación pedida (' + es(hoy0()) + ')' + extra + (s.obs ? ' · ' + s.obs : ''); guardarBD();
+    return { ok: true, estado: 'Anulación pedida', mensaje: 'Anulación pedida. Te avisaremos por correo cuando un gestor la revise. (En la demo no se envía ningún correo.)' };
+  }
+  function anulacion(p) {
+    var s = BD.sol.find(function (x) { return x.id === String(p.id); });
+    if (!s || s.estado === 'Rechazado' || !/^Anulación pedida/.test(s.obs)) return { ok: false, mensaje: 'Esa solicitud ya no tiene la anulación pedida. Pulsa Actualizar.' };
+    var m = String(p.motivo || '').trim().slice(0, 150);
+    if (p.confirmar) { s.estado = 'Rechazado'; s.obs = 'Anulada a petición de la persona (' + es(hoy0()) + ')' + (m ? ': ' + m : ''); }
+    else { var k = s.obs.indexOf(' · '); s.obs = k === -1 ? '' : s.obs.slice(k + 3); }
+    guardarBD();
+    return { ok: true, mensaje: s.nombre + ', ' + es(deIso(s.dia)) + ': ' + (p.confirmar ? 'anulación confirmada.' : 'se mantiene ' + s.estado.toLowerCase() + '.') + ' (En la demo no se envía ningún correo.)' };
   }
   function cambiarVarias(p, estado) {
     var obs = String(p.obs || '').trim(), res = (p.lista || []).map(function (x) {
@@ -187,6 +219,8 @@
       if (q.accion === 'rechazar') return { ok: true, datos: cambiarVarias(q.p || {}, 'Rechazado') };
       if (q.accion === 'autorizar') return { ok: true, datos: cambiarVarias(q.p || {}, 'Autorizado') };
       if (q.accion === 'saliente') return { ok: true, datos: cambiarSaliente(q.p || {}) };
+      if (q.accion === 'anular') return { ok: true, datos: anular(q.p || {}) };
+      if (q.accion === 'anulacion') return { ok: true, datos: anulacion(q.p || {}) };
       if (q.accion === 'cargar') return { ok: true, datos: cargar(q.p || {}) };
       if (q.accion === 'historial') return { ok: true, datos: recorridoDemo(q.p || {}) };
       return { ok: false, error: 'Petición no válida.' };

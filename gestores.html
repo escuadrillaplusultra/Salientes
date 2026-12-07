@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <script>
 // Los datos se piden nada más abrir, sin esperar a que cargue el diseño.
-var VERSION_WEB='4/12/2026';
+var VERSION_WEB='7/12/2026';
 var VSRV='';function verVersion(r){try{if(r&&r.version)VSRV=String(r.version);var v=document.getElementById('version');if(v)v.textContent='Versión web '+VERSION_WEB+(VSRV?' · servidor '+VSRV:'')}catch(e){}}
 var API='https://script.google.com/macros/s/AKfycbzjyncu66LTYsWSUendF1XraUZ4619lJyGHaRH3suSt1P5mk7BIcwrnSxKHAGsxXt1v5A/exec';
 function leerClave(p){var h=(location.hash||'').replace(/^#/,''),s=(location.search||'').replace(/^\?/,'');var m=(h+'&'+s).match(new RegExp('(?:^|&)'+p+'=([0-9a-fA-F]{32})(?:&|$)'));return m?m[1].toLowerCase():''}
@@ -173,6 +173,7 @@ tr.desplegable{cursor:pointer}tr.desplegable:hover>td{background-color:var(--bs-
    <ul class="nav nav-pills" id="pestanas">
     <li class="nav-item"><button class="nav-link active" data-v="v0">Por autorizar <span class="badge rounded-pill ms-1" id="npr">0</span></button></li>
     <li class="nav-item"><button class="nav-link" data-v="v4">Por aprobar <span class="badge rounded-pill ms-1" id="npa">0</span></button></li>
+    <li class="nav-item" hidden><button class="nav-link" data-v="v7">Anulaciones <span class="badge rounded-pill ms-1" id="nan">0</span></button></li>
     <li class="nav-item"><button class="nav-link" data-v="v1">Solicitudes</button></li>
     <li class="nav-item"><button class="nav-link" data-v="v2">Saldo</button></li>
     <li class="nav-item"><button class="nav-link" data-v="v3">Salientes</button></li>
@@ -189,6 +190,11 @@ tr.desplegable{cursor:pointer}tr.desplegable:hover>td{background-color:var(--bs-
     <div class="col-12 col-sm-5"><select class="form-select" id="fs0" aria-label="Sección"><option value="">Todas las secciones</option></select></div>
    </div>
    <div id="c0"><div class="carga-inicial" role="status"><div class="spinner-border" aria-hidden="true"></div><div class="fw-semibold mt-3">Cargando las solicitudes…</div><div class="small text-body-secondary">Puede tardar unos segundos.</div></div></div>
+  </section>
+
+  <section id="v7" class="vista" hidden>
+   <p class="small text-body-secondary mb-3">La persona ha pedido anular estas solicitudes desde su web. Si confirmas, se anula, los días vuelven a su saldo y le llega un correo. Si la mantienes, sigue como estaba y también se le avisa.</p>
+   <div id="c7"></div>
   </section>
 
   <section id="v4" class="vista" hidden>
@@ -337,6 +343,31 @@ function sinTildes(t){return String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').t
 function nombreMes(iso){var n=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];return n[Number(iso.slice(5,7))-1]+' '+iso.slice(0,4)}
 function diaSemana(iso){if(!iso)return '';var d=new Date(iso+'T12:00:00');return ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][d.getDay()]+' '}
 function pill(est){return el('span','badge rounded-pill est est-'+est,est)}
+// Anulaciones pedidas por la persona desde su web (marca al principio de Observaciones).
+function pedida(r){return r.estado!=='Rechazado'&&(r.anulacionPedida||/^Anulación pedida/.test(r.obs||''))}
+function anulada(r){return r.estado==='Rechazado'&&(r.anulada||/^Anulada/.test(r.obs||''))}
+function pillSol(r){var w=el('span','d-inline-flex flex-wrap gap-1 justify-content-end');w.appendChild(pill(anulada(r)?'Anulada':r.estado));if(pedida(r))w.appendChild(el('span','badge rounded-pill est est-pedida','Anulación pedida'));return w}
+function pintarAnulaciones(){
+ var f=D.solicitudes.filter(pedida).sort(porFecha),li=document.querySelector('#pestanas .nav-link[data-v="v7"]').parentNode;
+ $('nan').textContent=f.length;li.hidden=!f.length;
+ var c=$('c7');
+ if(!f.length){vacio(c,'No hay anulaciones pedidas.');return}
+ c.innerHTML='';var l=el('div','lista-sol');
+ f.forEach(function(r){
+  var card=el('div','card tarjeta-sol shadow-sm'),b=el('div','card-body');
+  var top=el('div','d-flex justify-content-between align-items-start gap-2');top.appendChild(el('span','nombre',r.nombre));top.appendChild(pillSol(r));b.appendChild(top);
+  b.appendChild(el('div','small text-body-secondary',diaSemana(r.iso)+r.dia+' · '+r.seccion+' · Saliente '+r.saliente));
+  if(r.obs)b.appendChild(el('div','alert alert-warning py-1 px-2 mb-0 small',r.obs));
+  var m=el('input','form-control form-control-sm');m.maxLength=150;m.placeholder='Motivo para la persona (opcional)';m.setAttribute('aria-label','Motivo para la persona (opcional)');b.appendChild(m);
+  var a=el('div','acciones'),si=el('button','btn btn-danger','Confirmar anulación'),no=el('button','btn btn-outline-secondary','Mantener '+r.estado.toLowerCase());si.type=no.type='button';
+  var ir=function(conf){si.disabled=no.disabled=true;(conf?si:no).textContent='Guardando…';
+   llamarApi({accion:'anulacion',clave:K,p:{hoja:r.hoja,fila:r.fila,id:r.id,confirmar:conf,motivo:m.value.trim()}},
+    function(res){avisar(res.mensaje,!res.ok);cargar(true)},
+    function(e){si.disabled=no.disabled=false;si.textContent='Confirmar anulación';no.textContent='Mantener '+r.estado.toLowerCase();avisar('No se ha guardado: '+(e.message||e),true)})};
+  si.onclick=function(){ir(true)};no.onclick=function(){ir(false)};
+  a.appendChild(si);a.appendChild(no);b.appendChild(a);card.appendChild(b);l.appendChild(card)});
+ c.appendChild(l);
+}
 function avisar(t,mal){var a=$('aviso');$('avisot').textContent=t;$('avisot').className='alert shadow mb-0 py-2 '+(mal?'alert-danger':'alert-dark');a.hidden=false;clearTimeout(avisar.t);avisar.t=setTimeout(function(){a.hidden=true},mal?9000:4500)}
 function porFecha(a,b){return (a.iso||'9999').localeCompare(b.iso||'9999')||a.nombre.localeCompare(b.nombre)}
 function vacio(c,t){c.innerHTML='';c.appendChild(el('div','card shadow-sm vacio',t))}
@@ -374,7 +405,7 @@ function pintarTodo(){
  if(!SEC){SEC=true;['fs','fs0','fs4','fs2','calSec'].forEach(function(id){D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$(id).appendChild(o)})})}
  ocultarPestanas();
  repasarSel();
- pintarRevisar();pintarAprobar();pintar();pintarSaldo();pintarSalientes();pintarCalendario();pintarInforme();pintarBarraSel();
+ pintarAnulaciones();pintarRevisar();pintarAprobar();pintar();pintarSaldo();pintarSalientes();pintarCalendario();pintarInforme();pintarBarraSel();
 }
 // Quien solo autoriza no ve "Por aprobar". Quien solo aprueba no ve "Por autorizar" ni ninguna solicitud en Pendiente
 // (el servidor ni se las envía), así que tampoco el filtro "Pendiente".
@@ -450,7 +481,7 @@ function pintarCola(estado,iq,isec,ic,inum,txtVacio){
   if(kd!==diaAnt){diaAnt=kd;var dl=porDia[kd],cd=el('div','cab-dia');cd.appendChild(el('span','',(r.iso?diaSemana(r.iso):'')+r.dia+' · '+dl.length+(dl.length===1?' solicitud':' solicitudes')));var bd=botonDia(dl);if(bd)cd.appendChild(bd);l.appendChild(cd)}
   var marc=!!SEL[claveSol(r)];
   var card=el('div','card tarjeta-sol shadow-sm'+(r.obs?' border-danger-subtle':'')+(marc?' marcada':'')),b=el('div','card-body');
-  var top=el('div','d-flex justify-content-between align-items-start gap-2'),izq=el('label','d-flex align-items-center gap-2');if(rechazable(r))izq.appendChild(casilla(r));izq.appendChild(el('span','nombre',r.nombre));top.appendChild(izq);top.appendChild(pill(r.estado));b.appendChild(top);
+  var top=el('div','d-flex justify-content-between align-items-start gap-2'),izq=el('label','d-flex align-items-center gap-2');if(rechazable(r))izq.appendChild(casilla(r));izq.appendChild(el('span','nombre',r.nombre));top.appendChild(izq);top.appendChild(pillSol(r));b.appendChild(top);
   b.appendChild(el('div','small text-body-secondary',diaSemana(r.iso)+r.dia+' · '+r.seccion+' · Saliente '+r.saliente+(r.iso&&r.iso<D.hoy?' · día ya pasado':'')));
   var n=quedan(r.saliente);
   // "Restantes" ya descuenta esta solicitud: se muestra sumándola, para que no parezca que no le quedan días.
@@ -458,6 +489,7 @@ function pintarCola(estado,iq,isec,ic,inum,txtVacio){
   if(r.obs)b.appendChild(el('div','alert alert-warning py-1 px-2 mb-0 small',r.obs));
   var a=el('div','acciones');
   if(estado==='Pendiente'){if(puedeAutorizar())a.appendChild(boton('Autorizar','btn-warning',r,'Autorizado'))}
+  else if(pedida(r))b.appendChild(el('div','small aviso-anul','Ha pedido anularla: revísala en la pestaña Anulaciones.'));
   else if(puedeAprobar(r))a.appendChild(boton('Aprobar','btn-success',r,'Aprobado'));
   a.appendChild(boton('Rechazar','btn-outline-danger',r,'Rechazado'));
   if(estado==='Pendiente'&&!puedeAutorizar())b.appendChild(el('div','small text-body-secondary','La autoriza otro gestor; tú puedes rechazarla.'));
@@ -482,7 +514,7 @@ function pintar(){
   if(m!==mes){mes=m;var tr=el('tr','mes'),td=el('td','',r.iso?nombreMes(r.iso):'Sin fecha');td.colSpan=5;tr.appendChild(td);t.cuerpo.appendChild(tr)}
   var tr2=el('tr');tr2.appendChild(el('td','',r.iso?r.iso.slice(8,10)+'/'+r.iso.slice(5,7):r.dia));
   var tn=el('td');tn.appendChild(el('div','',r.nombre));if(r.obs)tn.appendChild(el('div','obs',r.obs));tr2.appendChild(tn);
-  var te=el('td');te.appendChild(pill(r.estado));if(r.guardando)te.appendChild(el('div','small text-body-secondary','Guardando…'));tr2.appendChild(te);
+  var te=el('td');te.appendChild(pillSol(r));if(r.guardando)te.appendChild(el('div','small text-body-secondary','Guardando…'));tr2.appendChild(te);
   tr2.appendChild(el('td','solo-ancho',r.seccion));
   var tb=el('td','text-end'),b=el('button','btn btn-sm btn-outline-primary','Cambiar');b.onclick=function(){abrir(r,null)};tb.appendChild(b);tr2.appendChild(tb);
   filaDesplegable(tr2,5,pSol(r));
@@ -657,7 +689,7 @@ function imprimirInforme(){if(!D||!INF||!INF.gente.length){avisar('No hay datos 
 function colorBoton(est){return 'btn '+(est==='Rechazado'||est==='Anulado'?'btn-danger':est==='Aprobado'?'btn-success':'btn-primary')}
 // Pasos permitidos, según el estado y lo que puede hacer el gestor (el servidor también lo comprueba): Pendiente > Autorizado > Aprobado; Rechazar en cualquier paso; una rechazada se reabre en Pendiente.
 // Quien solo aprueba no puede reabrir (la dejaría en Pendiente).
-function pasos(r){var est=r.estado;return [est].concat(({Pendiente:['Autorizado','Rechazado'],Autorizado:['Aprobado','Rechazado'],Aprobado:['Rechazado'],Rechazado:['Pendiente']}[est]||[]).filter(function(x){return x==='Autorizado'||x==='Pendiente'?puedeAutorizar():x==='Aprobado'?puedeAprobar(r):true}))}
+function pasos(r){var est=r.estado;return [est].concat(({Pendiente:['Autorizado','Rechazado'],Autorizado:['Aprobado','Rechazado'],Aprobado:['Rechazado'],Rechazado:['Pendiente']}[est]||[]).filter(function(x){return x==='Autorizado'||x==='Pendiente'?puedeAutorizar():x==='Aprobado'?puedeAprobar(r)&&!pedida(r):true}))}
 function abrir(r,est){
  if(r.guardando){avisar('Espera un momento: aún se está guardando el cambio anterior de esta solicitud.');return}
  ACC={tipo:'sol',r:r};
