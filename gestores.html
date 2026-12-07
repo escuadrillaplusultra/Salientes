@@ -67,6 +67,8 @@ body{background:var(--bs-body-bg);color:var(--bs-body-color)}
 .tarjeta-sol .nombre{font-weight:600;font-size:1.05rem}
 .tarjeta-sol .acciones{display:flex;flex-wrap:wrap;gap:.5rem}
 .tarjeta-sol .acciones .btn{flex:1 1 auto}
+.solo-ver{color:var(--bs-secondary-color);font-style:italic}
+.tarjeta-sol.ajena{opacity:.78;border-style:dashed}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .table th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--bs-secondary-color);font-weight:600}
 .table .mes td{background:var(--bs-tertiary-bg);font-weight:600;color:var(--bs-secondary-color);font-size:.85rem}
@@ -358,6 +360,7 @@ function pintarAnulaciones(){
   var top=el('div','d-flex justify-content-between align-items-start gap-2');top.appendChild(el('span','nombre',r.nombre));top.appendChild(pillSol(r));b.appendChild(top);
   b.appendChild(el('div','small text-body-secondary',diaSemana(r.iso)+r.dia+' · '+r.seccion+' · Saliente '+r.saliente));
   if(r.obs)b.appendChild(el('div','alert alert-warning py-1 px-2 mb-0 small',r.obs));
+  if(!miSec(r.seccion)){b.appendChild(soloVer(r.seccion));card.classList.add('ajena');card.appendChild(b);l.appendChild(card);return}
   var m=el('input','form-control form-control-sm');m.maxLength=150;m.placeholder='Motivo para la persona (opcional)';m.setAttribute('aria-label','Motivo para la persona (opcional)');b.appendChild(m);
   var a=el('div','acciones'),si=el('button','btn btn-danger','Confirmar anulación'),no=el('button','btn btn-outline-secondary','Mantener '+r.estado.toLowerCase());si.type=no.type='button';
   var ir=function(conf){si.disabled=no.disabled=true;(conf?si:no).textContent='Guardando…';
@@ -397,7 +400,11 @@ function cargar(callado){
 // Qué puede hacer este gestor (columna "Puede" de la pestaña Gestores). Todos pueden rechazar. El servidor también lo comprueba.
 function puedeAutorizar(){return !D.puede||D.puede.autorizar}
 function puedeAprobar(){return !D.puede||D.puede.aprobar}
-function textoPuede(){if(!D.puede)return '';return D.puede.autorizar&&D.puede.aprobar?' (autorizas y apruebas)':D.puede.aprobar?' (apruebas)':' (autorizas)'}
+// Sección del gestor (columna "Sección" de la pestaña Gestores; vacía = Todas). En las demás solo ve. El servidor también lo comprueba.
+function misSecciones(){return D.puede&&D.puede.secciones&&D.puede.secciones.length<(D.secciones||[]).length?D.puede.secciones:null}
+function miSec(s){var m=misSecciones();return !m||m.indexOf(s)>=0}
+function textoPuede(){if(!D.puede)return '';var m=misSecciones();return (D.puede.autorizar&&D.puede.aprobar?' (autorizas y apruebas':D.puede.aprobar?' (apruebas':' (autorizas')+(m?' en la '+m.join(', '):'')+')'}
+function soloVer(s){return el('div','small solo-ver','👁 Solo lectura: la tramita un gestor de la '+s+'.')}
 function pintarTodo(){
  HIST={};
  verPrivacidad(D.privacidad);
@@ -421,7 +428,7 @@ function boton(txt,cl,r,est){var b=el('button','btn '+cl,txt);b.onclick=function
 // ---------- Marcar varias solicitudes y rechazarlas a la vez (p. ej. las de un mismo día) ----------
 var SEL={},MAX_SEL=40;
 function claveSol(r){return r.hoja+'|'+r.id}
-function rechazable(r){return r.estado!=='Rechazado'&&!r.guardando&&(r.estado!=='Pendiente'||puedeAutorizar())}
+function rechazable(r){return miSec(r.seccion)&&r.estado!=='Rechazado'&&!r.guardando&&(r.estado!=='Pendiente'||puedeAutorizar())}
 function nSel(){return Object.keys(SEL).length}
 function marcar(r,si){var k=claveSol(r);if(si){if(!SEL[k]&&nSel()>=MAX_SEL){avisar('Como mucho '+MAX_SEL+' a la vez.',true);return false}SEL[k]=r}else delete SEL[k];return true}
 function casilla(r){var c=el('input','form-check-input marca');c.type='checkbox';c.checked=!!SEL[claveSol(r)];c.setAttribute('aria-label','Marcar '+r.nombre+', '+r.dia);
@@ -488,6 +495,7 @@ function pintarCola(estado,iq,isec,ic,inum,txtVacio){
   if(n!==null&&n!==''){var k=Number(String(n).replace(',','.'))+1;var p=el('div','small');p.appendChild(document.createTextNode(k===1?'Le queda ':'Le quedan '));p.appendChild(el('b','',k+(k===1?' día':' días')));p.appendChild(document.createTextNode(' de ese saliente (incluida esta solicitud).'));b.appendChild(p)}
   if(r.obs)b.appendChild(el('div','alert alert-warning py-1 px-2 mb-0 small',r.obs));
   var a=el('div','acciones');
+  if(!miSec(r.seccion)){if(pedida(r))b.appendChild(el('div','small aviso-anul','Ha pedido anularla.'));b.appendChild(soloVer(r.seccion));card.classList.add('ajena');card.appendChild(b);l.appendChild(card);return}
   if(estado==='Pendiente'){if(puedeAutorizar())a.appendChild(boton('Autorizar','btn-warning',r,'Autorizado'))}
   else if(pedida(r))b.appendChild(el('div','small aviso-anul','Ha pedido anularla: revísala en la pestaña Anulaciones.'));
   else if(puedeAprobar(r))a.appendChild(boton('Aprobar','btn-success',r,'Aprobado'));
@@ -516,7 +524,7 @@ function pintar(){
   var tn=el('td');tn.appendChild(el('div','',r.nombre));if(r.obs)tn.appendChild(el('div','obs',r.obs));tr2.appendChild(tn);
   var te=el('td');te.appendChild(pillSol(r));if(r.guardando)te.appendChild(el('div','small text-body-secondary','Guardando…'));tr2.appendChild(te);
   tr2.appendChild(el('td','solo-ancho',r.seccion));
-  var tb=el('td','text-end'),b=el('button','btn btn-sm btn-outline-primary','Cambiar');b.onclick=function(){abrir(r,null)};tb.appendChild(b);tr2.appendChild(tb);
+  var tb=el('td','text-end');if(miSec(r.seccion)){var b=el('button','btn btn-sm btn-outline-primary','Cambiar');b.onclick=function(){abrir(r,null)};tb.appendChild(b)}else tb.appendChild(el('span','solo-ver small','👁 Ver'));tr2.appendChild(tb);
   filaDesplegable(tr2,5,pSol(r));
   t.cuerpo.appendChild(tr2)});
  c.innerHTML='';c.appendChild(t.caja);
@@ -553,7 +561,7 @@ function pintarSalientes(){
   tr.appendChild(el('td','solo-ancho',s.fecha));tr.appendChild(el('td','num',s.restantes+' de '+s.dias));
   var te=el('td');te.appendChild(pill(s.estado));tr.appendChild(te);
   var anul=s.estado==='Anulado',tb=el('td','text-end'),b=el('button','btn btn-sm '+(anul?'btn-outline-primary':'btn-outline-danger'),anul?'Reactivar':'Anular');
-  b.onclick=function(){abrirSaliente(s)};tb.appendChild(b);tr.appendChild(tb);
+  b.onclick=function(){abrirSaliente(s)};if(miSec(s.seccion))tb.appendChild(b);else tb.appendChild(el('span','solo-ver small','👁 Ver'));tr.appendChild(tb);
   filaDesplegable(tr,6,pSal(s));
   t.cuerpo.appendChild(tr)});
  c.innerHTML='';c.appendChild(t.caja);
