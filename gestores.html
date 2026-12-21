@@ -250,6 +250,12 @@ tr.desplegable{cursor:pointer}tr.desplegable:hover>td{background-color:var(--bs-
   </section>
 
   <section id="v6" class="vista" hidden>
+   <div class="card shadow-sm mb-3 no-imp" id="pdfFirma" hidden><div class="card-body">
+    <div class="fw-bold">PDF para firma del jefe</div>
+    <div class="small text-body-secondary mb-2">Solicitudes aprobadas que aún no se han disfrutado. Se guarda en Drive, se envía por correo y se descarga aquí.</div>
+    <button class="btn btn-primary w-100" id="pdfFirmaBtn">📄 Crear PDF para firma</button>
+    <div id="pdfFirmaMsg" class="small mt-2" role="status"></div>
+   </div></div>
    <div class="card shadow-sm mb-3 no-imp"><div class="card-body">
     <div class="row g-2">
      <div class="col-12 col-md-3"><label class="form-label small mb-1" for="inSec">Sección</label><select class="form-select" id="inSec"><option value="">Todas</option></select></div>
@@ -628,6 +634,7 @@ function moverMes(n){var y=+CAL.mes.slice(0,4),m=+CAL.mes.slice(5,7)-1+n;var d=n
 var INF=null,INF_INI=false;
 function numero(v){var t=String(v==null?'':v).trim();return /^-?\d+([.,]\d+)?$/.test(t)?Number(t.replace(',','.')):t}
 function pintarInforme(){
+ $('pdfFirma').hidden=!(D.puede&&D.puede.pdf);
  if(!INF_INI){INF_INI=true;var a=D.hoy.slice(0,4);$('inDesde').value=a+'-01-01';$('inHasta').value=a+'-12-31';
   D.secciones.forEach(function(s){var o=el('option','',s);o.value=s;$('inSec').appendChild(o)});
   if((D.saldo||[]).some(function(r){return !r.seccion})){var o=el('option','','Sin sección en la Plantilla');o.value='-';$('inSec').appendChild(o)}}
@@ -755,6 +762,14 @@ document.querySelectorAll('#pestanas .nav-link').forEach(function(b){b.addEventL
 ['q3','fe3'].forEach(function(i){$(i).oninput=function(){if(D)pintarSalientes()}});
 ['calSec','calEst'].forEach(function(i){$(i).oninput=function(){if(D)pintarCalendario()}});
 $('calAnt').onclick=function(){if(D)moverMes(-1)};$('calSig').onclick=function(){if(D)moverMes(1)};
+$('pdfFirmaBtn').onclick=function(){
+ var b=this,m=$('pdfFirmaMsg');b.disabled=true;b.textContent='Creando el PDF… (tarda unos segundos)';m.className='small mt-2';m.textContent='';
+ var fin=function(){b.disabled=false;b.textContent='📄 Crear PDF para firma'};
+ llamarApi({accion:'pdf',clave:K},function(d){fin();
+  try{var bin=atob(d.pdf),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+   var url=URL.createObjectURL(new Blob([u],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=String(d.nombre||'Disfrute para firma.pdf').replace(/[^\wÀ-ÿ .-]+/g,'').replace(/\s+/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000)}catch(e){}
+  m.className='small mt-2 text-success';m.textContent=d.mensaje},
+ function(e){fin();m.className='small mt-2 text-danger';m.textContent=e.message})};
 ['inSec','inPer','inDesde','inHasta'].forEach(function(i){$(i).onchange=function(){if(D)pintarInforme()}});
 $('inExcel').onclick=descargarExcel;$('inPdf').onclick=imprimirInforme;
 // Si este gestor ya abrió la web en este navegador, se enseña al momento lo último que vio (bloqueado) y se actualiza.
