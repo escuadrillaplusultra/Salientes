@@ -493,6 +493,37 @@ async function abrir(navegador, base, pagina, clave, api, ancho) {
     await ctx.close();
   }
 
+  {
+    // Botón "PDF para firma": solo para gestores con "Sí" en la columna PDF firma
+    const sinPdf = await abrir(navegador, base, 'gestores.html', CLAVE, DATOS('gestor_ambas'), 'movil');
+    await sinPdf.p.click('#pestanas .nav-link[data-v="v6"]');
+    ok(await sinPdf.p.locator('#pdfFirma').isHidden(), 'PDF firma: sin permiso no se ve el botón');
+    await sinPdf.ctx.close();
+    const conPdf = JSON.parse(JSON.stringify(DATOS('gestor_ambas'))); conPdf.datos.puede.pdf = true;
+    const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+    const p = await ctx.newPage(); const errores = []; let pedido = null;
+    p.on('pageerror', e => errores.push('JS: ' + e.message));
+    await p.route('https://script.google.com/**', async r => {
+      const q = JSON.parse(r.request().postData() || '{}');
+      if (q.accion === 'pdf') { pedido = q; await new Promise(x => setTimeout(x, 600));
+        return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, datos: { ok: true, total: 6, nombre: 'Disfrute para firma · 2026-12-21 20-30.pdf',
+          mensaje: 'PDF creado con 6 solicitudes aprobadas pendientes de disfrutar. Guardado en Drive. Enviado por correo a: escuadrillaplusultragr@gmail.com', pdf: Buffer.from('%PDF-1.4 prueba').toString('base64') } }) }); }
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(conPdf) });
+    });
+    await p.goto(base + '/gestores.html#g=' + CLAVE); await p.waitForTimeout(1200);
+    await p.click('#pestanas .nav-link[data-v="v6"]');
+    ok(await p.locator('#pdfFirma').isVisible(), 'PDF firma: con permiso se ve el botón en Informes');
+    await p.screenshot({ path: path.join(CAPTURAS, 'PDF_firma_movil.png') });
+    const [descarga] = await Promise.all([p.waitForEvent('download'), p.click('#pdfFirmaBtn')]);
+    ok(pedido && pedido.accion === 'pdf' && pedido.clave === CLAVE, 'PDF firma: pide el PDF al servidor con su clave');
+    ok(/\.pdf$/.test(descarga.suggestedFilename()), 'PDF firma: se descarga ' + descarga.suggestedFilename());
+    await p.waitForTimeout(200);
+    ok(/Enviado por correo a: escuadrillaplusultragr@gmail\.com/.test(await p.locator('#pdfFirmaMsg').innerText()), 'PDF firma: dice a quién se ha enviado');
+    await p.screenshot({ path: path.join(CAPTURAS, 'PDF_firma_hecho_movil.png') });
+    ok(errores.length === 0, 'PDF firma: sin errores' + (errores.length ? ' -> ' + errores.join(' | ') : ''));
+    await ctx.close();
+  }
+
   console.log('\n=== Demo ===');
   ok(require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'hacer_demo.js'), '--comprobar']).status === 0, 'La demo está al día con las páginas reales (si no: node tests/hacer_demo.js)');
   for (const ancho of ['movil', 'ordenador']) {
